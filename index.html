@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#05080f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>ORIGIN.1 // Minimalist Orb</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-obsidian: #05080f;
+      --cyan: #00e5ff;
+      --cyan-soft: rgba(0, 229, 255, 0.16);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.18);
+      --emerald: #10b981;
+      --rose: #f43f5e;
+      --border-hud: rgba(0, 229, 255, 0.22);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background-color: var(--bg-obsidian);
+      color: #edf6ff;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
+    }
+
+    body {
+      background-image:
+        radial-gradient(circle at 50% 42%, rgba(0, 229, 255, 0.13) 0%, rgba(0, 102, 179, 0.05) 34%, transparent 66%),
+        linear-gradient(rgba(0, 229, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 229, 255, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 40px 40px, 40px 40px;
+      background-attachment: fixed;
+    }
+
+    .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+
+    /* =====================================================================
+       ARC REACTOR / ORB ANIMATIONS
+       ===================================================================== */
+    @keyframes spinCW { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes spinCCW { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+    @keyframes idlePulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 36px rgba(0, 229, 255, 0.35), inset 0 0 28px rgba(0, 229, 255, 0.35); }
+      50% { transform: scale(1.03); box-shadow: 0 0 60px rgba(0, 229, 255, 0.55), inset 0 0 38px rgba(0, 229, 255, 0.55); }
+    }
+    @keyframes speakWave {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 42px rgba(0, 229, 255, 0.55), inset 0 0 28px rgba(255, 255, 255, 0.45); }
+      50% { transform: scale(1.08); box-shadow: 0 0 80px rgba(16, 185, 129, 0.72), inset 0 0 42px rgba(167, 243, 208, 0.65); }
+    }
+    @keyframes listenPulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 45px rgba(245, 158, 11, 0.55), inset 0 0 26px rgba(253, 230, 138, 0.45); }
+      50% { transform: scale(1.06); box-shadow: 0 0 74px rgba(245, 158, 11, 0.8), inset 0 0 38px rgba(0, 229, 255, 0.5); }
+    }
+
+    .orb-stage {
+      position: relative;
+      width: 240px;
+      height: 240px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      background: transparent;
+      border: none;
+      outline: none;
+    }
+
+    @media (min-width: 640px) {
+      .orb-stage {
+        width: 276px;
+        height: 276px;
+      }
+    }
+
+    .orb-ring-outer {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 1.5px dashed rgba(0, 229, 255, 0.36);
+      animation: spinCW 26s linear infinite;
+      transition: border-color 0.3s ease;
+    }
+
+    .orb-ring-mid {
+      position: absolute;
+      inset: 18px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      border-top-color: var(--cyan);
+      border-bottom-color: rgba(59, 130, 246, 0.65);
+      animation: spinCCW 11s linear infinite;
+      transition: border-color 0.3s ease;
+    }
+
+    .orb-ring-inner {
+      position: absolute;
+      inset: 38px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(0, 229, 255, 0.4);
+      border-left-color: transparent;
+      border-right-color: transparent;
+      animation: spinCW 6s linear infinite;
+      transition: border-color 0.3s ease;
+    }
+
+    .orb-core {
+      position: relative;
+      width: 124px;
+      height: 124px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 38% 34%, #e0fcff 0%, #00e5ff 36%, #0369a1 72%, #04162b 100%);
+      animation: idlePulse 4s ease-in-out infinite;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.3s ease, transform 0.2s ease;
+    }
+
+    .orb-core::after {
+      content: "";
+      position: absolute;
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.55);
+      box-shadow: inset 0 0 12px rgba(255, 255, 255, 0.5);
+    }
+
+    .orb-stage:active .orb-core { transform: scale(0.95); }
+
+    /* STATES */
+    .orb-stage.listening .orb-ring-outer { border-color: rgba(245, 158, 11, 0.72); animation-duration: 6s; }
+    .orb-stage.listening .orb-ring-mid { border-top-color: var(--amber); border-bottom-color: var(--cyan); animation-duration: 2.8s; }
+    .orb-stage.listening .orb-ring-inner { border-color: rgba(245, 158, 11, 0.65); border-left-color: transparent; border-right-color: transparent; animation-duration: 1.8s; }
+    .orb-stage.listening .orb-core {
+      background: radial-gradient(circle at 38% 34%, #fef3c7 0%, #f59e0b 42%, #0e7490 78%, #04162b 100%);
+      animation: listenPulse 1.3s ease-in-out infinite;
+    }
+
+    .orb-stage.thinking .orb-ring-outer { border-color: rgba(0, 229, 255, 0.85); animation-duration: 1.8s; }
+    .orb-stage.thinking .orb-ring-mid { border-top-color: #a5f3fc; border-bottom-color: var(--cyan); animation-duration: 0.9s; }
+    .orb-stage.thinking .orb-ring-inner { border-top-color: #fff; border-bottom-color: #38bdf8; animation-duration: 0.65s; }
+    .orb-stage.thinking .orb-core {
+      background: radial-gradient(circle at 50% 50%, #ffffff 0%, #00e5ff 40%, #1d4ed8 80%, #04162b 100%);
+      animation: idlePulse 0.8s ease-in-out infinite;
+    }
+
+    .orb-stage.speaking .orb-ring-outer { border-color: rgba(16, 185, 129, 0.65); animation-duration: 8s; }
+    .orb-stage.speaking .orb-ring-mid { border-top-color: var(--emerald); border-bottom-color: var(--cyan); animation-duration: 3.5s; }
+    .orb-stage.speaking .orb-core {
+      background: radial-gradient(circle at 38% 34%, #ecfdf5 0%, #10b981 36%, #0284c7 76%, #04162b 100%);
+      animation: speakWave 0.95s ease-in-out infinite;
+    }
+
+    /* Glass & Drawer */
+    .glass {
+      background: rgba(8, 15, 28, 0.78);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-hud);
+    }
+
+    .drawer-panel {
+      transform: translateX(100%);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .drawer-panel.open { transform: translateX(0); }
+
+    .fade-overlay {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.24s ease;
+    }
+    .fade-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(0, 229, 255, 0.24); border-radius: 999px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+  <!-- =====================================================================
+       MINIMAL TOP BAR
+       ===================================================================== -->
+  <header class="w-full max-w-5xl mx-auto px-4 sm:px-6 pt-4 pb-2 flex items-center justify-between z-20">
+    <div class="flex items-center gap-2.5">
+      <div class="w-2.5 h-2.5 rounded-full bg-cyan-400 shadow-[0_0_12px_#00e5ff]" id="apiStatusDot" title="Estado de Gemini API"></div>
+      <span class="mono font-bold tracking-[0.2em] text-sm sm:text-base text-white">ORIGIN<span class="text-cyan-400">.1</span></span>
+      <span id="topClock" class="mono text-xs text-slate-400 hidden sm:inline ml-2">00:00</span>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <!-- Silent / Voice Toggle -->
+      <button id="silentToggleBtn" type="button" class="glass rounded-xl p-2.5 text-cyan-300 hover:text-white hover:border-cyan-400/50 transition" title="Alternar Voz / Silencioso" aria-label="Alternar modo voz o silencioso">
+        <svg id="iconVoiceOn" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
+        </svg>
+        <svg id="iconVoiceOff" class="w-5 h-5 hidden text-slate-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6" />
+        </svg>
+      </button>
+
+      <!-- Settings Gear (API Key & Persona) -->
+      <button id="openSettingsBtn" type="button" class="glass rounded-xl p-2.5 text-slate-300 hover:text-cyan-300 hover:border-cyan-400/50 transition" title="Configuración API Gemini" aria-label="Configuración">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+      </button>
+
+      <!-- Side Drawer Menu -->
+      <button id="openDrawerBtn" type="button" class="glass rounded-xl p-2.5 text-slate-300 hover:text-cyan-300 hover:border-cyan-400/50 transition" title="Panel de Control" aria-label="Abrir panel">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       CENTERED MINIMALIST ORB STAGE
+       ===================================================================== -->
+  <main class="flex-1 flex flex-col items-center justify-center px-4 sm:px-6 py-4 w-full max-w-2xl mx-auto z-10">
+    <!-- Subtle engine indicator -->
+    <div id="enginePill" class="mono text-[10px] tracking-[0.18em] uppercase px-3 py-1 rounded-full border border-cyan-400/25 bg-cyan-500/10 text-cyan-300 mb-5">
+      MODO LOCAL · SIN API KEY
+    </div>
+
+    <!-- ONE Large Interactive Arc Reactor / Orb -->
+    <button id="orbBtn" class="orb-stage idle" type="button" aria-label="Hablar con ORIGIN.1">
+      <span class="orb-ring-outer"></span>
+      <span class="orb-ring-mid"></span>
+      <span class="orb-ring-inner"></span>
+      <span class="orb-core"></span>
+    </button>
+
+    <!-- Concise status label -->
+    <div id="statusLabel" class="mono text-xs tracking-[0.22em] uppercase text-cyan-300 mt-6">
+      En espera · Toca el núcleo
+    </div>
+
+    <!-- Live Subtitle Transcript -->
+    <div class="w-full mt-5 min-h-[108px] flex flex-col items-center justify-start gap-2.5 text-center px-2">
+      <p id="userTranscript" class="text-sm text-slate-400 italic min-h-[20px] max-w-lg"></p>
+      <p id="originReply" class="text-base sm:text-lg font-medium text-white leading-relaxed max-w-lg">
+        Sistema ORIGIN.1 operativo. Pulsa el núcleo para hablar o escribe abajo.
+      </p>
+    </div>
+
+    <!-- Discreet Timer Badge (shows only when running) -->
+    <button id="floatingTimerBadge" type="button" class="hidden mt-3 glass rounded-full px-4 py-1.5 mono text-xs text-amber-300 border-amber-400/40 hover:border-amber-300 transition">
+      ⏱ <span id="floatingTimerText">00:00</span>
+    </button>
+  </main>
+
+  <!-- =====================================================================
+       SLEEK QUICK-TEXT INPUT BAR
+       ===================================================================== -->
+  <footer class="w-full max-w-xl mx-auto px-4 pb-6 pt-2 z-20">
+    <form id="textForm" class="glass rounded-2xl p-1.5 flex items-center gap-2 focus-within:border-cyan-400/60 transition shadow-[0_12px_40px_rgba(0,0,0,0.55)]">
+      <input
+        id="textInput"
+        type="text"
+        autocomplete="off"
+        placeholder="Habla con el orbe o escribe aquí..."
+        class="flex-1 bg-transparent px-3.5 py-2.5 text-sm text-white placeholder-slate-500 outline-none"
+      />
+      <button type="submit" class="bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-semibold text-xs px-4 py-2.5 rounded-xl transition shrink-0">
+        Enviar
+      </button>
+    </form>
+  </footer>
+
+  <!-- =====================================================================
+       SETTINGS MODAL (PRIVATE GEMINI API KEY + PERSONA)
+       ===================================================================== -->
+  <div id="settingsOverlay" class="fade-overlay fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="glass rounded-2xl w-full max-w-md p-5 sm:p-6 shadow-2xl border-cyan-400/30">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <p class="mono text-[10px] tracking-[0.2em] uppercase text-cyan-400">Configuración privada</p>
+          <h2 class="text-lg font-bold text-white">Gemini API & Núcleo</h2>
+        </div>
+        <button id="closeSettingsBtn" type="button" class="text-slate-400 hover:text-white p-1.5 rounded-lg" aria-label="Cerrar ajustes">✕</button>
+      </div>
+
+      <div class="space-y-4">
+        <div>
+          <label for="apiKeyInput" class="block text-xs font-semibold text-slate-300 mb-1.5">Gemini API Key (Google AI Studio)</label>
+          <div class="flex gap-2">
+            <input
+              id="apiKeyInput"
+              type="password"
+              placeholder="AIzaSy..."
+              class="flex-1 bg-slate-950/90 border border-slate-700 focus:border-cyan-400 rounded-xl px-3 py-2.5 text-xs mono text-white outline-none"
+            />
+            <button id="toggleKeyVisBtn" type="button" class="glass rounded-xl px-3 text-xs text-slate-300 hover:text-white">Ver</button>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-2 leading-relaxed">
+            🔒 <strong class="text-slate-200">Privacidad total:</strong> tu clave se guarda únicamente en el <code class="mono text-cyan-300">localStorage</code> de este navegador (<code class="mono text-cyan-300">origin_gemini_api_key</code>). Nunca se incrusta en GitHub ni sale hacia ningún otro servidor.
+          </p>
+        </div>
+
+        <div class="flex items-center justify-between pt-2 border-t border-slate-800">
+          <button id="clearApiKeyBtn" type="button" class="text-xs text-rose-400 hover:text-rose-300 font-medium">Borrar clave</button>
+          <button id="saveSettingsBtn" type="button" class="bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-semibold text-xs px-5 py-2.5 rounded-xl transition">Guardar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       TUCKED-AWAY SIDE DRAWER (3 COMPACT TABS)
+       ===================================================================== -->
+  <div id="drawerOverlay" class="fade-overlay fixed inset-0 bg-black/65 backdrop-blur-sm z-40"></div>
+  <aside id="drawerPanel" class="drawer-panel fixed top-0 right-0 bottom-0 w-full max-w-sm glass border-l border-cyan-400/25 z-50 flex flex-col">
+    <!-- Drawer Header -->
+    <div class="px-5 pt-5 pb-3 flex items-center justify-between border-b border-slate-800/80">
+      <div>
+        <p class="mono text-[10px] tracking-[0.2em] uppercase text-cyan-400">ORIGIN.1 HUD</p>
+        <h2 class="text-base font-bold text-white">Centro de Control</h2>
+      </div>
+      <button id="closeDrawerBtn" type="button" class="text-slate-400 hover:text-white p-2 rounded-lg" aria-label="Cerrar panel">✕</button>
+    </div>
+
+    <!-- 3 Compact Tabs -->
+    <div class="grid grid-cols-3 gap-1.5 p-3 border-b border-slate-800/80">
+      <button class="drawer-tab bg-cyan-400/15 border border-cyan-400/40 text-cyan-300 rounded-xl py-2 text-xs font-semibold transition" data-dtab="hoy" type="button">Hoy & Racha</button>
+      <button class="drawer-tab border border-transparent text-slate-400 hover:text-white rounded-xl py-2 text-xs font-semibold transition" data-dtab="proyectos" type="button">Proyectos</button>
+      <button class="drawer-tab border border-transparent text-slate-400 hover:text-white rounded-xl py-2 text-xs font-semibold transition" data-dtab="tools" type="button">Crono & Notas</button>
+    </div>
+
+    <!-- Drawer Content -->
+    <div class="flex-1 overflow-y-auto p-4 space-y-4">
+      <!-- TAB 1: Hoy & Racha -->
+      <div id="dtab-hoy" class="space-y-4">
+        <div class="rounded-2xl bg-slate-950/70 border border-cyan-400/25 p-4">
+          <p class="mono text-[10px] uppercase tracking-wider text-cyan-400 mb-1">Bloque recomendado</p>
+          <h3 id="smartBlockTitle" class="text-sm font-bold text-white">--</h3>
+          <p id="smartBlockDesc" class="text-xs text-slate-400 mt-1">--</p>
+        </div>
+
+        <div class="rounded-2xl bg-slate-950/70 border border-slate-800 p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-white">Rutina matutina</h3>
+            <span class="mono text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-0.5 rounded-full">
+              🔥 <span id="streakNum">1</span> días
+            </span>
+          </div>
+          <div id="routineList" class="space-y-2"></div>
+        </div>
+
+        <div class="rounded-2xl bg-slate-950/70 border border-amber-400/20 p-4">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-amber-300">🌙 Meta de sueño</span>
+            <span class="mono text-xs text-white">8h exactas</span>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-1">Evita pantallas 30 min antes de dormir para sostener el rendimiento.</p>
+        </div>
+      </div>
+
+      <!-- TAB 2: Proyectos (SM Company) -->
+      <div id="dtab-proyectos" class="hidden space-y-3">
+        <p class="text-[11px] text-slate-400">Una sola siguiente acción editable por proyecto para cero dispersión.</p>
+        <div id="projectsList" class="space-y-3"></div>
+      </div>
+
+      <!-- TAB 3: Cronómetro & Notas -->
+      <div id="dtab-tools" class="hidden space-y-4">
+        <div class="rounded-2xl bg-slate-950/70 border border-slate-800 p-4 text-center">
+          <p class="mono text-[10px] uppercase tracking-wider text-cyan-400">Cuenta atrás</p>
+          <div id="drawerTimerDisplay" class="mono text-4xl font-bold text-white my-2">25:00</div>
+          <div class="flex justify-center gap-1.5 mb-3">
+            <button class="preset-btn text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 mono" data-sec="60" type="button">1m</button>
+            <button class="preset-btn text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 mono" data-sec="120" type="button">2m</button>
+            <button class="preset-btn text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 mono" data-sec="180" type="button">3m</button>
+            <button class="preset-btn text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 mono" data-sec="1500" type="button">25m</button>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <button id="tStartBtn" type="button" class="bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-bold py-2 rounded-xl">Iniciar</button>
+            <button id="tPauseBtn" type="button" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold py-2 rounded-xl">Pausa</button>
+            <button id="tResetBtn" type="button" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold py-2 rounded-xl">Reset</button>
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-slate-950/70 border border-slate-800 p-4">
+          <h3 class="text-sm font-bold text-white mb-2">Notas rápidas</h3>
+          <div class="flex gap-2 mb-3">
+            <input id="noteInput" type="text" placeholder="Apunta una idea..." class="flex-1 bg-slate-900 border border-slate-700 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs text-white outline-none" />
+            <button id="addNoteBtn" type="button" class="bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs px-3 rounded-xl">+</button>
+          </div>
+          <div id="notesList" class="space-y-2 max-h-56 overflow-y-auto"></div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const API_KEY_STORAGE = "origin_gemini_api_key";
+      const STATE_STORAGE = "origin_1_orb_state_v1";
+
+      const SYSTEM_INSTRUCTION = `Eres ORIGIN.1, el asistente personal tipo JARVIS del usuario.
+Contexto clave del usuario:
+- Rutinas físicas: calistenia matutina en casa y gimnasio lunes/miércoles/sábado. SIN dominadas, SIN fondos y SIN flexiones por ahora. Meta fija de 8 horas de sueño diarias.
+- Proyectos (SM Company): EVO / EVO Kids, DASH EDITS y Studio M.
+Estilo de respuesta:
+- Responde SIEMPRE en español, con tono directo, calmado, disciplinado y leal (estilo JARVIS).
+- Sé extremadamente conciso: 1 a 3 frases cortas máximo, listas para leerse en voz alta sin texto de relleno ni formato markdown.`;
+
+      function todayKey() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      }
+
+      const DEFAULT_STATE = {
+        silentMode: false,
+        streak: 1,
+        lastStreakDate: null,
+        lastResetDate: todayKey(),
+        routine: [
+          { id: "cal", text: "Calistenia matutina (sin dominadas/fondos/flexiones)", done: false },
+          { id: "agua", text: "Hidratación y desayuno equilibrado", done: false },
+          { id: "plan", text: "Revisar el foco principal del día", done: false }
+        ],
+        projects: [
+          { id: "evo", name: "EVO / EVO Kids", next: "Definir siguiente guion o capítulo." },
+          { id: "dash", name: "DASH EDITS", next: "Pulir un corte o transición de 15s." },
+          { id: "studio", name: "Studio M", next: "Organizar entregables y siguientes ideas." }
+        ],
+        notes: []
+      };
+
+      let state = loadState();
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STATE_STORAGE);
+          if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+          const merged = { ...JSON.parse(JSON.stringify(DEFAULT_STATE)), ...JSON.parse(raw) };
+          if (merged.lastResetDate !== todayKey()) {
+            merged.routine = merged.routine.map((r) => ({ ...r, done: false }));
+            merged.lastResetDate = todayKey();
+          }
+          return merged;
+        } catch (_) {
+          return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        }
+      }
+      function saveState() {
+        try { localStorage.setItem(STATE_STORAGE, JSON.stringify(state)); } catch (_) {}
+      }
+
+      // =====================================================================
+      // WEB AUDIO API SCI-FI CHIMES
+      // =====================================================================
+      let audioCtx = null;
+      function playTone(freq, dur = 0.08, type = "sine", vol = 0.045, delay = 0, endFreq = null) {
+        if (state.silentMode) return;
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        try {
+          if (!audioCtx) audioCtx = new Ctx();
+          if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+          const t0 = audioCtx.currentTime + delay;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, t0);
+          if (endFreq !== null) osc.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), t0 + dur);
+          gain.gain.setValueAtTime(0.0001, t0);
+          gain.gain.exponentialRampToValueAtTime(vol, t0 + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(t0);
+          osc.stop(t0 + dur + 0.02);
+        } catch (_) {}
+      }
+
+      const SFX = {
+        activate: () => { playTone(560, 0.08, "sine", 0.045, 0, 920); playTone(1120, 0.09, "triangle", 0.02, 0.06); },
+        stop: () => playTone(620, 0.07, "sine", 0.035, 0, 340),
+        error: () => { playTone(260, 0.12, "sawtooth", 0.03, 0, 180); },
+        done: () => { playTone(523.25, 0.14, "sine", 0.05, 0); playTone(659.25, 0.14, "sine", 0.05, 0.12); playTone(783.99, 0.28, "sine", 0.06, 0.24); }
+      };
+
+      // =====================================================================
+      // DOM REFERENCES & ORB STATE
+      // =====================================================================
+      const orbBtn = document.getElementById("orbBtn");
+      const statusLabel = document.getElementById("statusLabel");
+      const userTranscriptEl = document.getElementById("userTranscript");
+      const originReplyEl = document.getElementById("originReply");
+      const enginePill = document.getElementById("enginePill");
+      const apiStatusDot = document.getElementById("apiStatusDot");
+
+      function setOrbState(mode, labelText) {
+        orbBtn.className = `orb-stage ${mode}`;
+        statusLabel.textContent = labelText;
+        if (mode === "listening") statusLabel.className = "mono text-xs tracking-[0.22em] uppercase text-amber-300 mt-6";
+        else if (mode === "speaking") statusLabel.className = "mono text-xs tracking-[0.22em] uppercase text-emerald-300 mt-6";
+        else if (mode === "thinking") statusLabel.className = "mono text-xs tracking-[0.22em] uppercase text-white mt-6";
+        else statusLabel.className = "mono text-xs tracking-[0.22em] uppercase text-cyan-300 mt-6";
+      }
+
+      function updateApiIndicator() {
+        const hasKey = Boolean((localStorage.getItem(API_KEY_STORAGE) || "").trim());
+        if (hasKey) {
+          enginePill.textContent = "GEMINI 2.5 FLASH · CONECTADO";
+          enginePill.className = "mono text-[10px] tracking-[0.18em] uppercase px-3 py-1 rounded-full border border-emerald-400/35 bg-emerald-500/10 text-emerald-300 mb-5";
+          apiStatusDot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_12px_#10b981]";
+        } else {
+          enginePill.textContent = "MODO LOCAL · SIN API KEY";
+          enginePill.className = "mono text-[10px] tracking-[0.18em] uppercase px-3 py-1 rounded-full border border-cyan-400/25 bg-cyan-500/10 text-cyan-300 mb-5";
+          apiStatusDot.className = "w-2.5 h-2.5 rounded-full bg-cyan-400 shadow-[0_0_12px_#00e5ff]";
+        }
+      }
+
+      function updateSilentUI() {
+        document.getElementById("iconVoiceOn").classList.toggle("hidden", state.silentMode);
+        document.getElementById("iconVoiceOff").classList.toggle("hidden", !state.silentMode);
+      }
+
+      // =====================================================================
+      // CLOCK & SMART BLOCK
+      // =====================================================================
+      function getSmartBlock() {
+        const now = new Date();
+        const h = now.getHours();
+        const d = now.getDay();
+        const gymDay = d === 1 || d === 3 || d === 6;
+
+        if (h >= 5 && h < 11) return { title: "Activación Matutina", desc: "Calistenia suave en casa (sin dominadas, fondos ni flexiones) + agua." };
+        if (h >= 11 && h < 15) return { title: "Bloque de Enfoque", desc: "25 a 45 minutos limpios de estudio o planificación." };
+        if (h >= 15 && h < 19) return gymDay
+          ? { title: "Sesión de Gimnasio", desc: "Hoy toca fuerza progresiva (Lun/Mié/Sáb) cuidando la técnica." }
+          : { title: "Avance SM Company", desc: "Una micro-tarea en EVO, DASH EDITS o Studio M." };
+        if (h >= 19 && h < 22) return { title: "Proyectos & Repaso", desc: "Cierra una acción pendiente en tus proyectos y ordena tus notas." };
+        return { title: "Ritual de Descanso", desc: "Hora de desconectar pantallas y proteger tus 8 horas de sueño." };
+      }
+
+      function updateClock() {
+        const now = new Date();
+        document.getElementById("topClock").textContent = now.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+        const sb = getSmartBlock();
+        document.getElementById("smartBlockTitle").textContent = sb.title;
+        document.getElementById("smartBlockDesc").textContent = sb.desc;
+      }
+
+      // =====================================================================
+      // DRAWER & MODALS
+      // =====================================================================
+      const drawerPanel = document.getElementById("drawerPanel");
+      const drawerOverlay = document.getElementById("drawerOverlay");
+
+      function openDrawer(tab = null) {
+        if (tab) switchDrawerTab(tab);
+        drawerPanel.classList.add("open");
+        drawerOverlay.classList.add("open");
+      }
+      function closeDrawer() {
+        drawerPanel.classList.remove("open");
+        drawerOverlay.classList.remove("open");
+      }
+
+      function switchDrawerTab(tabId) {
+        ["hoy", "proyectos", "tools"].forEach((id) => {
+          document.getElementById(`dtab-${id}`).classList.toggle("hidden", id !== tabId);
+        });
+        document.querySelectorAll(".drawer-tab").forEach((btn) => {
+          const active = btn.dataset.dtab === tabId;
+          btn.className = active
+            ? "drawer-tab bg-cyan-400/15 border border-cyan-400/40 text-cyan-300 rounded-xl py-2 text-xs font-semibold transition"
+            : "drawer-tab border border-transparent text-slate-400 hover:text-white rounded-xl py-2 text-xs font-semibold transition";
+        });
+      }
+
+      const settingsOverlay = document.getElementById("settingsOverlay");
+      function openSettings() {
+        document.getElementById("apiKeyInput").value = localStorage.getItem(API_KEY_STORAGE) || "";
+        settingsOverlay.classList.add("open");
+      }
+      function closeSettings() {
+        settingsOverlay.classList.remove("open");
+      }
+
+      // =====================================================================
+      // TIMER ENGINE
+      // =====================================================================
+      let timerPreset = 1500;
+      let timerRemaining = 1500;
+      let timerInterval = null;
+      let timerRunning = false;
+
+      function formatSec(s) {
+        const safe = Math.max(0, Math.floor(s));
+        return `${String(Math.floor(safe / 60)).padStart(2, "0")}:${String(safe % 60).padStart(2, "0")}`;
+      }
+
+      function renderTimer() {
+        const txt = formatSec(timerRemaining);
+        document.getElementById("drawerTimerDisplay").textContent = txt;
+        document.getElementById("floatingTimerText").textContent = txt;
+        document.getElementById("floatingTimerBadge").classList.toggle("hidden", !timerRunning);
+      }
+
+      function startTimer(customSec = null) {
+        if (customSec !== null) {
+          stopTimer();
+          timerPreset = customSec;
+          timerRemaining = customSec;
+        }
+        if (timerRunning) return;
+        if (timerRemaining <= 0) timerRemaining = timerPreset;
+        timerRunning = true;
+        renderTimer();
+        timerInterval = setInterval(() => {
+          if (timerRemaining > 1) {
+            timerRemaining -= 1;
+            renderTimer();
+          } else {
+            timerRemaining = 0;
+            stopTimer();
+            renderTimer();
+            SFX.done();
+            respond("Tiempo completado. Buen bloque.");
+          }
+        }, 1000);
+      }
+
+      function stopTimer() {
+        timerRunning = false;
+        if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+        renderTimer();
+      }
+
+      function resetTimer() {
+        stopTimer();
+        timerRemaining = timerPreset;
+        renderTimer();
+      }
+
+      // =====================================================================
+      // SPEECH SYNTHESIS & RECOGNITION
+      // =====================================================================
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+      let recognition = null;
+      let isListening = false;
+
+      function respond(text) {
+        originReplyEl.textContent = text;
+
+        if (state.silentMode || !("speechSynthesis" in window)) {
+          setOrbState("idle", "En espera · Toca el núcleo");
+          return;
+        }
+
+        try {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = "es-ES";
+          u.rate = 1.04;
+          const voices = window.speechSynthesis.getVoices() || [];
+          const es = voices.find((v) => (v.lang || "").toLowerCase().startsWith("es"));
+          if (es) u.voice = es;
+          u.onstart = () => setOrbState("speaking", "Hablando...");
+          u.onend = () => setOrbState("idle", "En espera · Toca el núcleo");
+          u.onerror = () => setOrbState("idle", "En espera · Toca el núcleo");
+          window.speechSynthesis.speak(u);
+        } catch (_) {
+          setOrbState("idle", "En espera · Toca el núcleo");
+        }
+      }
+
+      function toggleListening() {
+        if (!SpeechRec) {
+          SFX.error();
+          respond("Tu navegador no admite reconocimiento de voz. Usa el campo de texto de abajo.");
+          return;
+        }
+
+        if (isListening && recognition) {
+          try { recognition.stop(); } catch (_) {}
+          isListening = false;
+          SFX.stop();
+          setOrbState("idle", "En espera · Toca el núcleo");
+          return;
+        }
+
+        try {
+          if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+          recognition = new SpeechRec();
+          recognition.lang = "es-ES";
+          recognition.interimResults = false;
+          recognition.maxAlternatives = 1;
+
+          recognition.onstart = () => {
+            isListening = true;
+            SFX.activate();
+            setOrbState("listening", "Escuchando...");
+            userTranscriptEl.textContent = "";
+          };
+
+          recognition.onresult = (e) => {
+            const text = e.results?.[0]?.[0]?.transcript?.trim() || "";
+            if (text) handleUserPrompt(text);
+          };
+
+          recognition.onerror = () => {
+            isListening = false;
+            SFX.error();
+            setOrbState("idle", "No se pudo oír · Reintenta");
+          };
+
+          recognition.onend = () => {
+            isListening = false;
+            if (orbBtn.classList.contains("listening")) {
+              setOrbState("idle", "En espera · Toca el núcleo");
+            }
+          };
+
+          recognition.start();
+        } catch (_) {
+          isListening = false;
+          SFX.error();
+          setOrbState("idle", "En espera · Toca el núcleo");
+        }
+      }
+
+      // =====================================================================
+      // LOCAL INTENT ENGINE + GEMINI REST API
+      // =====================================================================
+      function norm(s) {
+        return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+      }
+
+      function checkQuickUIAction(q) {
+        if (q.includes("abre proyectos") || q.includes("ver proyectos")) {
+          openDrawer("proyectos");
+          return "Abriendo proyectos de SM Company.";
+        }
+        if (q.includes("ver notas") || q.includes("abre notas")) {
+          openDrawer("tools");
+          return "Abriendo cronómetro y notas.";
+        }
+        if (q.includes("abre rutina") || q.includes("ver racha")) {
+          openDrawer("hoy");
+          return "Abriendo Hoy y Racha.";
+        }
+        const minMatch = q.match(/(\d+)\s*(minuto|minutos|min)\b/);
+        if (minMatch && (q.includes("pon") || q.includes("cronometro") || q.includes("temporizador") || q.includes("descanso"))) {
+          const mins = Math.max(1, Math.min(180, parseInt(minMatch[1], 10)));
+          startTimer(mins * 60);
+          return `Temporizador iniciado: ${mins} ${mins === 1 ? "minuto" : "minutos"}.`;
+        }
+        if (q.includes("pon cronometro") || q.includes("iniciar cronometro")) {
+          startTimer(1500);
+          return "Temporizador de 25 minutos en marcha.";
+        }
+        const noteMatch = q.match(/^(?:anota|nota|guardar nota)\s+(.+)/);
+        if (noteMatch && noteMatch[1]) {
+          addNote(noteMatch[1]);
+          return `Nota guardada: "${noteMatch[1]}".`;
+        }
+        return null;
+      }
+
+      function localFallbackReply(prompt) {
+        const q = norm(prompt);
+        if (q.includes("hora")) {
+          return `Son las ${new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })}.`;
+        }
+        if (q.includes("que me toca") || q.includes("bloque") || q.includes("ahora")) {
+          const sb = getSmartBlock();
+          return `Ahora toca ${sb.title}: ${sb.desc}`;
+        }
+        if (q.includes("racha")) {
+          return `Llevas ${state.streak} días de racha. Sigue firme y cuida tus 8 horas de sueño.`;
+        }
+        if (q.includes("proyecto")) {
+          const list = state.projects.map((p) => `${p.name}: ${p.next}`).join(" ");
+          return `Frentes SM Company. ${list}`;
+        }
+        if (q.includes("hola") || q.includes("buenas")) {
+          return `ORIGIN.1 en línea. ${getSmartBlock().title} es tu bloque recomendado ahora.`;
+        }
+        return "Modo local activo. Añade tu clave de Gemini en el engranaje para conversar libremente, o pide la hora, tus proyectos o un cronómetro.";
+      }
+
+      async function askGemini(prompt, apiKey) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const body = {
+          system_instruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.6, maxOutputTokens: 160 }
+        };
+
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+        if (!reply) throw new Error("Respuesta vacía");
+        return reply;
+      }
+
+      async function handleUserPrompt(raw) {
+        const text = String(raw || "").trim();
+        if (!text) return;
+        userTranscriptEl.textContent = `“${text}”`;
+        setOrbState("thinking", "Procesando...");
+
+        const q = norm(text);
+        const uiActionReply = checkQuickUIAction(q);
+        if (uiActionReply) {
+          SFX.activate();
+          return respond(uiActionReply);
+        }
+
+        const apiKey = (localStorage.getItem(API_KEY_STORAGE) || "").trim();
+        if (!apiKey) {
+          return respond(localFallbackReply(text));
+        }
+
+        try {
+          const reply = await askGemini(text, apiKey);
+          respond(reply);
+        } catch (_) {
+          SFX.error();
+          respond(`No pude conectar con Gemini. Respuesta local: ${localFallbackReply(text)}`);
+        }
+      }
+
+      // =====================================================================
+      // RENDER DRAWER LISTS (ROUTINE, PROJECTS, NOTES)
+      // =====================================================================
+      function renderRoutine() {
+        document.getElementById("streakNum").textContent = String(state.streak);
+        const container = document.getElementById("routineList");
+        container.innerHTML = "";
+        state.routine.forEach((item) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `w-full flex items-center gap-3 p-2.5 rounded-xl border text-left text-xs transition ${
+            item.done ? "bg-cyan-500/10 border-cyan-400/40 text-cyan-200 line-through" : "bg-slate-900/60 border-slate-800 text-slate-200 hover:border-slate-700"
+          }`;
+          btn.innerHTML = `<span class="w-4 h-4 rounded flex items-center justify-center border ${item.done ? "bg-cyan-400 border-cyan-400 text-slate-950 font-bold" : "border-slate-600"}">${item.done ? "✓" : ""}</span><span>${item.text}</span>`;
+          btn.addEventListener("click", () => {
+            item.done = !item.done;
+            if (state.routine.every((r) => r.done) && state.lastStreakDate !== todayKey()) {
+              state.streak += 1;
+              state.lastStreakDate = todayKey();
+              SFX.done();
+            }
+            saveState();
+            renderRoutine();
+          });
+          container.appendChild(btn);
+        });
+      }
+
+      function renderProjects() {
+        const container = document.getElementById("projectsList");
+        container.innerHTML = "";
+        state.projects.forEach((p, idx) => {
+          const card = document.createElement("div");
+          card.className = "rounded-2xl bg-slate-950/70 border border-slate-800 p-3.5";
+          card.innerHTML = `
+            <div class="mono text-[10px] uppercase tracking-wider text-cyan-400 mb-1.5">${p.name}</div>
+            <input data-idx="${idx}" type="text" value="${p.next.replace(/"/g, "&quot;")}" class="proj-input w-full bg-slate-900 border border-slate-700 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs text-white outline-none" />
+          `;
+          container.appendChild(card);
+        });
+        container.querySelectorAll(".proj-input").forEach((inp) => {
+          inp.addEventListener("input", (e) => {
+            state.projects[Number(e.target.dataset.idx)].next = e.target.value;
+            saveState();
+          });
+        });
+      }
+
+      function addNote(text) {
+        const clean = String(text || "").trim();
+        if (!clean) return;
+        state.notes.unshift({ id: Date.now().toString(), text: clean });
+        saveState();
+        renderNotes();
+      }
+
+      function renderNotes() {
+        const list = document.getElementById("notesList");
+        if (!state.notes.length) {
+          list.innerHTML = `<p class="text-[11px] text-slate-500 text-center py-2">Sin notas guardadas.</p>`;
+          return;
+        }
+        list.innerHTML = state.notes.map((n) => `
+          <div class="flex items-start justify-between gap-2 bg-slate-900/70 border border-slate-800 rounded-xl p-2.5 text-xs text-slate-200">
+            <span class="break-words">${n.text.replace(/</g, "&lt;")}</span>
+            <button data-id="${n.id}" class="del-note text-slate-500 hover:text-rose-400 shrink-0 px-1" type="button">✕</button>
+          </div>
+        `).join("");
+        list.querySelectorAll(".del-note").forEach((b) => {
+          b.addEventListener("click", () => {
+            state.notes = state.notes.filter((x) => x.id !== b.dataset.id);
+            saveState();
+            renderNotes();
+          });
+        });
+      }
+
+      // =====================================================================
+      // EVENT LISTENERS
+      // =====================================================================
+      orbBtn.addEventListener("click", toggleListening);
+
+      document.getElementById("textForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const inp = document.getElementById("textInput");
+        if (!inp.value.trim()) return;
+        const val = inp.value;
+        inp.value = "";
+        handleUserPrompt(val);
+      });
+
+      document.getElementById("silentToggleBtn").addEventListener("click", () => {
+        state.silentMode = !state.silentMode;
+        if (state.silentMode && "speechSynthesis" in window) window.speechSynthesis.cancel();
+        saveState();
+        updateSilentUI();
+      });
+
+      document.getElementById("openSettingsBtn").addEventListener("click", openSettings);
+      document.getElementById("closeSettingsBtn").addEventListener("click", closeSettings);
+      settingsOverlay.addEventListener("click", (e) => { if (e.target === settingsOverlay) closeSettings(); });
+
+      document.getElementById("toggleKeyVisBtn").addEventListener("click", () => {
+        const inp = document.getElementById("apiKeyInput");
+        inp.type = inp.type === "password" ? "text" : "password";
+      });
+
+      document.getElementById("saveSettingsBtn").addEventListener("click", () => {
+        const key = document.getElementById("apiKeyInput").value.trim();
+        if (key) localStorage.setItem(API_KEY_STORAGE, key);
+        else localStorage.removeItem(API_KEY_STORAGE);
+        updateApiIndicator();
+        closeSettings();
+        SFX.activate();
+      });
+
+      document.getElementById("clearApiKeyBtn").addEventListener("click", () => {
+        localStorage.removeItem(API_KEY_STORAGE);
+        document.getElementById("apiKeyInput").value = "";
+        updateApiIndicator();
+      });
+
+      document.getElementById("openDrawerBtn").addEventListener("click", () => openDrawer());
+      document.getElementById("closeDrawerBtn").addEventListener("click", closeDrawer);
+      drawerOverlay.addEventListener("click", closeDrawer);
+      document.getElementById("floatingTimerBadge").addEventListener("click", () => openDrawer("tools"));
+
+      document.querySelectorAll(".drawer-tab").forEach((btn) => {
+        btn.addEventListener("click", () => switchDrawerTab(btn.dataset.dtab));
+      });
+
+      document.querySelectorAll(".preset-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          stopTimer();
+          timerPreset = Number(btn.dataset.sec);
+          timerRemaining = timerPreset;
+          renderTimer();
+        });
+      });
+      document.getElementById("tStartBtn").addEventListener("click", () => startTimer());
+      document.getElementById("tPauseBtn").addEventListener("click", stopTimer);
+      document.getElementById("tResetBtn").addEventListener("click", resetTimer);
+
+      document.getElementById("addNoteBtn").addEventListener("click", () => {
+        const inp = document.getElementById("noteInput");
+        addNote(inp.value);
+        inp.value = "";
+      });
+      document.getElementById("noteInput").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          addNote(e.target.value);
+          e.target.value = "";
+        }
+      });
+
+      // INIT
+      updateApiIndicator();
+      updateSilentUI();
+      updateClock();
+      setInterval(updateClock, 10000);
+      renderRoutine();
+      renderProjects();
+      renderNotes();
+      renderTimer();
+    })();
+  </script>
+</body>
+</html>
