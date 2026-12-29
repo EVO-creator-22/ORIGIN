@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ORIGIN.1 // Minimalist Orb Edition</title>
+  <style>
+    :root {
+      --bg: #05080f;
+      --panel: #0b1220;
+      --panel-2: #111b2e;
+      --border: rgba(0, 229, 255, 0.22);
+      --cyan: #00e5ff;
+      --cyan-soft: rgba(0, 229, 255, 0.14);
+      --text: #e8f4f8;
+      --muted: #8aa3b5;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: radial-gradient(circle at 50% 35%, #0c192c 0%, #05080f 65%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      overflow: hidden;
+    }
+
+    button, input, textarea, select {
+      font-family: inherit;
+      color: var(--text);
+    }
+
+    .app {
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* Top bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      z-index: 10;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      font-size: 0.92rem;
+      color: var(--cyan);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 10px var(--cyan);
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      background: rgba(11, 18, 32, 0.85);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 8px 11px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: 0.2s;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    .icon-btn.active {
+      border-color: var(--cyan);
+      background: var(--cyan-soft);
+      color: var(--cyan);
+    }
+
+    /* Main Orb area */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 20px 18px;
+      text-align: center;
+      gap: 18px;
+      overflow-y: auto;
+    }
+
+    .greeting {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .sub-block {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* Orb */
+    .orb-wrap {
+      position: relative;
+      width: 210px;
+      height: 210px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 6px 0;
+    }
+
+    .orb-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 1.5px solid rgba(0, 229, 255, 0.25);
+      animation: spin 16s linear infinite;
+    }
+
+    .orb-ring::before {
+      content: "";
+      position: absolute;
+      top: -4px;
+      left: 50%;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 12px var(--cyan);
+      transform: translateX(-50%);
+    }
+
+    .orb-ring-2 {
+      position: absolute;
+      inset: 16px;
+      border-radius: 50%;
+      border: 1px dashed rgba(0, 229, 255, 0.35);
+      animation: spin-rev 22s linear infinite;
+    }
+
+    .orb {
+      width: 148px;
+      height: 148px;
+      border-radius: 50%;
+      border: 2px solid rgba(0, 229, 255, 0.7);
+      background: radial-gradient(circle at 38% 35%, rgba(0, 229, 255, 0.42), rgba(0, 120, 170, 0.16) 55%, rgba(5, 12, 24, 0.92));
+      box-shadow:
+        0 0 30px rgba(0, 229, 255, 0.28),
+        inset 0 0 28px rgba(0, 229, 255, 0.22);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      font-size: 0.78rem;
+      transition: transform 0.2s, box-shadow 0.2s;
+      user-select: none;
+    }
+
+    .orb:active {
+      transform: scale(0.95);
+    }
+
+    .orb.listening {
+      border-color: #22c55e;
+      box-shadow: 0 0 42px rgba(34, 197, 94, 0.55), inset 0 0 30px rgba(34, 197, 94, 0.3);
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+
+    .orb.speaking {
+      border-color: #38bdf8;
+      box-shadow: 0 0 45px rgba(56, 189, 248, 0.6), inset 0 0 32px rgba(56, 189, 248, 0.35);
+      animation: pulse 0.9s ease-in-out infinite;
+    }
+
+    .status-pill {
+      font-size: 0.78rem;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(11, 18, 32, 0.9);
+      border: 1px solid var(--border);
+      color: var(--cyan);
+      max-width: 92%;
+    }
+
+    .response-box {
+      width: 100%;
+      max-width: 480px;
+      min-height: 58px;
+      background: rgba(11, 18, 32, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 14px;
+      font-size: 0.92rem;
+      line-height: 1.45;
+      color: var(--text);
+      text-align: left;
+      word-wrap: break-word;
+    }
+
+    .api-error {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+      font-size: 0.76rem;
+      line-height: 1.35;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      word-break: break-word;
+    }
+
+    /* Quick text input bar */
+    .input-bar {
+      display: flex;
+      gap: 8px;
+      width: 100%;
+      max-width: 480px;
+      padding: 10px 14px 16px;
+      margin: 0 auto;
+    }
+
+    .input-bar input {
+      flex: 1;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 13px;
+      font-size: 0.92rem;
+      outline: none;
+    }
+
+    .input-bar input:focus {
+      border-color: var(--cyan);
+    }
+
+    .send-btn {
+      background: var(--cyan);
+      color: #031018;
+      border: none;
+      border-radius: 12px;
+      padding: 0 16px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    /* Side Drawer */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.62);
+      backdrop-filter: blur(4px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s;
+      z-index: 40;
+    }
+
+    .overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: min(92vw, 420px);
+      height: 100dvh;
+      background: #070d18;
+      border-left: 1px solid var(--border);
+      transform: translateX(100%);
+      transition: transform 0.26s ease;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .drawer.open {
+      transform: translateX(0);
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      padding: 10px 12px;
+      overflow-x: auto;
+      border-bottom: 1px solid rgba(0, 229, 255, 0.12);
+    }
+
+    .tab-btn {
+      flex: 1;
+      white-space: nowrap;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: var(--panel);
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      color: var(--cyan);
+      border-color: var(--cyan);
+      background: var(--cyan-soft);
+    }
+
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid rgba(0, 229, 255, 0.16);
+      border-radius: 14px;
+      padding: 12px;
+    }
+
+    .card-title {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .col {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .field {
+      width: 100%;
+      background: var(--panel-2);
+      border: 1px solid rgba(0, 229, 255, 0.2);
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-size: 0.86rem;
+      outline: none;
+    }
+
+    .field:focus {
+      border-color: var(--cyan);
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: var(--cyan);
+      color: #031018;
+      border-color: var(--cyan);
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+    }
+
+    .item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 10px;
+      background: var(--panel-2);
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      margin-bottom: 6px;
+    }
+
+    .item.done span {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .item-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .item-left span {
+      font-size: 0.86rem;
+      word-break: break-word;
+    }
+
+    .badge {
+      font-size: 0.7rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--cyan-soft);
+      color: var(--cyan);
+      border: 1px solid rgba(0, 229, 255, 0.3);
+    }
+
+    .timer-display {
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-align: center;
+      color: var(--cyan);
+      margin: 8px 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .small {
+      font-size: 0.76rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .hidden { display: none !important; }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes spin-rev {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="dot"></span>
+        ORIGIN.1
+      </div>
+      <div class="top-actions">
+        <button id="muteToggleBtn" class="icon-btn" title="Alternar voz / silencioso">🔊 Voz</button>
+        <button id="drawerBtn" class="icon-btn" title="Abrir panel">☰ Panel</button>
+        <button id="settingsBtn" class="icon-btn" title="Ajustes y API">⚙️</button>
+      </div>
+    </header>
+
+    <main class="main">
+      <div>
+        <div id="greeting" class="greeting">Buenos días, Matheo</div>
+        <div id="blockSuggestion" class="sub-block">Cargando bloque inteligente...</div>
+      </div>
+
+      <div class="orb-wrap">
+        <div class="orb-ring"></div>
+        <div class="orb-ring-2"></div>
+        <button id="orbBtn" class="orb" aria-label="Hablar con ORIGIN.1">
+          <span id="orbLabel">HABLAR</span>
+        </button>
+      </div>
+
+      <div id="statusPill" class="status-pill">Listo · Toca el orbe para hablar</div>
+
+      <div class="response-box">
+        <div id="responseText">Sistema ORIGIN.1 v1.2 en línea. Toca el orbe para hablar o abre el Panel para personalizar tu rutina, proyectos y notas.</div>
+        <div id="apiErrorBox" class="api-error hidden"></div>
+      </div>
+    </main>
+
+    <form id="textForm" class="input-bar">
+      <input id="textInput" type="text" placeholder="Escribe un comando o pregunta..." autocomplete="off" />
+      <button type="submit" class="send-btn">Enviar</button>
+    </form>
+  </div>
+
+  <!-- Overlay & Drawer -->
+  <div id="overlay" class="overlay"></div>
+  <aside id="drawer" class="drawer" aria-hidden="true">
+    <div class="drawer-header">
+      <strong style="color: var(--cyan); letter-spacing: 0.12em;">ORIGIN.1 // PANEL</strong>
+      <button id="closeDrawerBtn" class="icon-btn">✕</button>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="hoy">Hoy</button>
+      <button class="tab-btn" data-tab="proyectos">Proyectos</button>
+      <button class="tab-btn" data-tab="notas">Notas</button>
+      <button class="tab-btn" data-tab="ajustes">Ajustes</button>
+    </div>
+
+    <div class="drawer-body">
+      <!-- TAB: HOY -->
+      <section id="tab-hoy" class="col">
+        <div class="card">
+          <div class="card-title">
+            <span>Rutina Matutina</span>
+            <span id="streakBadge" class="badge">Racha: 0</span>
+          </div>
+          <div id="routineList"></div>
+          <div class="row" style="margin-top:8px;">
+            <input id="newRoutineInput" class="field" type="text" placeholder="Nuevo paso de rutina..." />
+            <button id="addRoutineBtn" class="btn btn-primary">+</button>
+          </div>
+          <div class="row" style="margin-top:8px;">
+            <button id="resetDayBtn" class="btn" style="flex:1;">Reiniciar checks de hoy</button>
+            <button id="completeStreakBtn" class="btn btn-primary" style="flex:1;">+1 día racha</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>Temporizador rápido</span></div>
+          <div id="timerDisplay" class="timer-display">01:30</div>
+          <div class="row">
+            <button class="btn" data-preset="60" style="flex:1;">1m</button>
+            <button class="btn" data-preset="90" style="flex:1;">1m30</button>
+            <button class="btn" data-preset="120" style="flex:1;">2m</button>
+            <button class="btn" data-preset="1500" style="flex:1;">25m</button>
+          </div>
+          <div class="row" style="margin-top:8px;">
+            <button id="timerToggleBtn" class="btn btn-primary" style="flex:1;">Iniciar</button>
+            <button id="timerResetBtn" class="btn" style="flex:1;">Reiniciar</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: PROYECTOS -->
+      <section id="tab-proyectos" class="col hidden">
+        <div class="card">
+          <div class="card-title"><span>SM Company / Proyectos</span></div>
+          <div id="projectsList"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>Añadir nuevo proyecto</span></div>
+          <div class="col">
+            <input id="projNameInput" class="field" type="text" placeholder="Nombre del proyecto" />
+            <input id="projTaskInput" class="field" type="text" placeholder="Siguiente micro-tarea" />
+            <select id="projStatusInput" class="field">
+              <option value="Activo">Activo</option>
+              <option value="En pausa">En pausa</option>
+              <option value="Idea">Idea</option>
+            </select>
+            <button id="addProjectBtn" class="btn btn-primary">Guardar proyecto</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB: NOTAS -->
+      <section id="tab-notas" class="col hidden">
+        <div class="card">
+          <div class="card-title"><span>Nueva nota rápida</span></div>
+          <div class="col">
+            <input id="noteTitleInput" class="field" type="text" placeholder="Título" />
+            <input id="noteTagInput" class="field" type="text" placeholder="Etiqueta (ej. EVO, Gym, Idea)" />
+            <textarea id="noteBodyInput" class="field" rows="3" placeholder="Escribe la nota..."></textarea>
+            <button id="addNoteBtn" class="btn btn-primary">Guardar nota</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>Mis notas</span></div>
+          <div id="notesList"></div>
+        </div>
+      </section>
+
+      <!-- TAB: AJUSTES -->
+      <section id="tab-ajustes" class="col hidden">
+        <div class="card">
+          <div class="card-title"><span>Voz en iPhone / Safari</span></div>
+          <p class="small" style="margin:0 0 8px;">
+            En iPhone, toca <strong>Probar voz</strong> una vez para desbloquear el audio del navegador. Asegúrate de no tener el interruptor lateral de silencio activado.
+          </p>
+          <button id="testVoiceBtn" class="btn btn-primary" style="width:100%;">🔊 Probar voz en español</button>
+          <div id="voiceInfo" class="small" style="margin-top:8px;"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>Conexión Gemini API</span></div>
+          <div class="col">
+            <input id="apiKeyInput" class="field" type="password" placeholder="Pega tu clave de Gemini (AQ. o AIza...)" />
+            <input id="modelInput" class="field" type="text" placeholder="Modelo (ej. gemini-2.5-flash)" />
+            <button id="saveApiBtn" class="btn btn-primary">Guardar clave y modelo</button>
+            <button id="testApiBtn" class="btn">Probar conexión ahora</button>
+            <div class="small">
+              La clave se guarda únicamente en el <code>localStorage</code> de tu navegador y nunca se sube a GitHub.
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>Respaldo de datos (JSON)</span></div>
+          <div class="row">
+            <button id="exportBtn" class="btn" style="flex:1;">Exportar</button>
+            <button id="importBtn" class="btn" style="flex:1;">Importar</button>
+          </div>
+          <textarea id="backupArea" class="field" rows="3" placeholder="Pega aquí tu JSON para importar..." style="margin-top:8px;"></textarea>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <script>
+    const STORAGE_KEY = "origin_v1_2_state";
+
+    const DEFAULT_STATE = {
+      apiKey: "",
+      model: "gemini-2.5-flash",
+      muted: false,
+      streak: 1,
+      routine: [
+        { id: "r1", text: "Agua y respiración al despertar", done: false },
+        { id: "r2", text: "Rutina matutina de calistenia", done: false },
+        { id: "r3", text: "Revisar foco del día (estudio / proyectos)", done: false }
+      ],
+      projects: [
+        { id: "p1", name: "EVO / EVO Kids", task: "Definir siguiente mejora de interfaz", status: "Activo" },
+        { id: "p2", name: "DASH EDITS", task: "Preparar idea de próximo edit", status: "Activo" },
+        { id: "p3", name: "Studio M", task: "Revisar anuncios activos", status: "Activo" }
+      ],
+      notes: [
+        { id: "n1", title: "Idea ORIGIN.2", tag: "ORIGIN", body: "Añadir historial diario de cierre de jornada." }
+      ]
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return { ...structuredClone(DEFAULT_STATE), ...parsed };
+      } catch {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    let state = loadState();
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function uid() {
+      return Math.random().toString(36).slice(2, 9);
+    }
+
+    // Audio SFX (Web Audio API)
+    let audioCtx = null;
+    function beep(freq = 620, dur = 0.08, type = "sine") {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + dur);
+      } catch {}
+    }
+
+    // Speech Synthesis (iOS resilient)
+    let availableVoices = [];
+    function refreshVoices() {
+      if (!("speechSynthesis" in window)) return;
+      availableVoices = window.speechSynthesis.getVoices() || [];
+      const esCount = availableVoices.filter(v => (v.lang || "").toLowerCase().startsWith("es")).length;
+      const vi = document.getElementById("voiceInfo");
+      if (vi) {
+        vi.textContent = `Voces detectadas: ${availableVoices.length} (en español: ${esCount})`;
+      }
+    }
+    if ("speechSynthesis" in window) {
+      refreshVoices();
+      window.speechSynthesis.onvoiceschanged = refreshVoices;
+    }
+
+    function pickSpanishVoice() {
+      if (!availableVoices.length && "speechSynthesis" in window) {
+        availableVoices = window.speechSynthesis.getVoices() || [];
+      }
+      const esVoices = availableVoices.filter(v => (v.lang || "").toLowerCase().startsWith("es"));
+      return (
+        esVoices.find(v => v.lang.toLowerCase() === "es-es") ||
+        esVoices.find(v => v.lang.toLowerCase().startsWith("es-")) ||
+        esVoices[0] ||
+        null
+      );
+    }
+
+    function speak(text, force = false) {
+      if ((state.muted && !force) || !("speechSynthesis" in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = "es-ES";
+        utter.rate = 1.02;
+        utter.pitch = 1.0;
+
+        const voice = pickSpanishVoice();
+        if (voice) utter.voice = voice;
+
+        const orb = document.getElementById("orbBtn");
+        utter.onstart = () => orb.classList.add("speaking");
+        utter.onend = () => orb.classList.remove("speaking");
+        utter.onerror = () => orb.classList.remove("speaking");
+
+        window.speechSynthesis.speak(utter);
+      } catch {}
+    }
+
+    // Speech Recognition
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    let isListening = false;
+
+    function initRecognition() {
+      if (!SpeechRecognition) return null;
+      const r = new SpeechRecognition();
+      r.lang = "es-ES";
+      r.interimResults = false;
+      r.maxAlternatives = 1;
+
+      r.onstart = () => {
+        isListening = true;
+        document.getElementById("orbBtn").classList.add("listening");
+        document.getElementById("orbLabel").textContent = "ESCUCHANDO";
+        setStatus("Escuchando... habla ahora");
+        beep(740, 0.08);
+      };
+
+      r.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        setStatus(`Tú: "${transcript}"`);
+        handleUserMessage(transcript);
+      };
+
+      r.onerror = (e) => {
+        setStatus(`Error de micro: ${e.error || "permiso denegado"}`);
+      };
+
+      r.onend = () => {
+        isListening = false;
+        document.getElementById("orbBtn").classList.remove("listening");
+        document.getElementById("orbLabel").textContent = "HABLAR";
+      };
+
+      return r;
+    }
+
+    // UI Helpers
+    function setStatus(msg) {
+      document.getElementById("statusPill").textContent = msg;
+    }
+
+    function setResponse(text, errorDetail = "") {
+      document.getElementById("responseText").textContent = text;
+      const errBox = document.getElementById("apiErrorBox");
+      if (errorDetail) {
+        errBox.textContent = errorDetail;
+        errBox.classList.remove("hidden");
+      } else {
+        errBox.textContent = "";
+        errBox.classList.add("hidden");
+      }
+    }
+
+    function updateGreeting() {
+      const h = new Date().getHours();
+      const greet = h < 12 ? "Buenos días, Matheo" : h < 20 ? "Buenas tardes, Matheo" : "Buenas noches, Matheo";
+      document.getElementById("greeting").textContent = greet;
+
+      let block = "Bloque recomendado: Descanso y cierre para dormir 8h.";
+      if (h >= 7 && h < 11) block = "Bloque recomendado: Rutina matutina + arranque enfocado.";
+      else if (h >= 11 && h < 15) block = "Bloque recomendado: Estudio o tarea principal.";
+      else if (h >= 15 && h < 19) block = "Bloque recomendado: Entrenamiento / Proyectos SM Company.";
+      else if (h >= 19 && h < 22) block = "Bloque recomendado: Repaso tranquilo y notas del día.";
+      document.getElementById("blockSuggestion").textContent = block;
+    }
+
+    // Drawer & Tabs
+    const drawer = document.getElementById("drawer");
+    const overlay = document.getElementById("overlay");
+
+    function openDrawer(tab = "hoy") {
+      drawer.classList.add("open");
+      overlay.classList.add("open");
+      drawer.setAttribute("aria-hidden", "false");
+      switchTab(tab);
+      beep(520, 0.05);
+    }
+
+    function closeDrawer() {
+      drawer.classList.remove("open");
+      overlay.classList.remove("open");
+      drawer.setAttribute("aria-hidden", "true");
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll(".tab-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.tab === tab);
+      });
+      ["hoy", "proyectos", "notas", "ajustes"].forEach(id => {
+        document.getElementById(`tab-${id}`).classList.toggle("hidden", id !== tab);
+      });
+    }
+
+    // Render Routine
+    function renderRoutine() {
+      document.getElementById("streakBadge").textContent = `Racha: ${state.streak}`;
+      const list = document.getElementById("routineList");
+      list.innerHTML = "";
+      state.routine.forEach(item => {
+        const div = document.createElement("div");
+        div.className = `item ${item.done ? "done" : ""}`;
+        div.innerHTML = `
+          <label class="item-left" style="cursor:pointer;">
+            <input type="checkbox" ${item.done ? "checked" : ""} />
+            <span>${escapeHtml(item.text)}</span>
+          </label>
+          <button class="btn btn-danger" style="padding:4px 8px;font-size:0.74rem;">✕</button>
+        `;
+        div.querySelector("input").addEventListener("change", (e) => {
+          item.done = e.target.checked;
+          saveState();
+          renderRoutine();
+          beep(item.done ? 820 : 420, 0.05);
+        });
+        div.querySelector("button").addEventListener("click", () => {
+          state.routine = state.routine.filter(r => r.id !== item.id);
+          saveState();
+          renderRoutine();
+        });
+        list.appendChild(div);
+      });
+    }
+
+    // Render Projects
+    function renderProjects() {
+      const list = document.getElementById("projectsList");
+      list.innerHTML = "";
+      if (!state.projects.length) {
+        list.innerHTML = `<div class="small">Sin proyectos guardados.</div>`;
+        return;
+      }
+      state.projects.forEach(p => {
+        const div = document.createElement("div");
+        div.className = "item";
+        div.style.flexDirection = "column";
+        div.style.alignItems = "stretch";
+        div.innerHTML = `
+          <div class="row" style="justify-content:space-between;">
+            <strong style="font-size:0.9rem;">${escapeHtml(p.name)}</strong>
+            <div class="row" style="gap:6px;">
+              <span class="badge">${escapeHtml(p.status)}</span>
+              <button class="btn btn-danger" style="padding:3px 7px;font-size:0.72rem;">✕</button>
+            </div>
+          </div>
+          <div class="small" style="margin-top:4px;">Siguiente: ${escapeHtml(p.task)}</div>
+        `;
+        div.querySelector("button").addEventListener("click", () => {
+          state.projects = state.projects.filter(x => x.id !== p.id);
+          saveState();
+          renderProjects();
+        });
+        list.appendChild(div);
+      });
+    }
+
+    // Render Notes
+    function renderNotes() {
+      const list = document.getElementById("notesList");
+      list.innerHTML = "";
+      if (!state.notes.length) {
+        list.innerHTML = `<div class="small">Sin notas guardadas.</div>`;
+        return;
+      }
+      state.notes.forEach(n => {
+        const div = document.createElement("div");
+        div.className = "item";
+        div.style.flexDirection = "column";
+        div.style.alignItems = "stretch";
+        div.innerHTML = `
+          <div class="row" style="justify-content:space-between;">
+            <strong style="font-size:0.88rem;">${escapeHtml(n.title)}</strong>
+            <div class="row" style="gap:6px;">
+              ${n.tag ? `<span class="badge">${escapeHtml(n.tag)}</span>` : ""}
+              <button class="btn btn-danger" style="padding:3px 7px;font-size:0.72rem;">✕</button>
+            </div>
+          </div>
+          <div class="small" style="margin-top:4px;white-space:pre-wrap;">${escapeHtml(n.body)}</div>
+        `;
+        div.querySelector("button").addEventListener("click", () => {
+          state.notes = state.notes.filter(x => x.id !== n.id);
+          saveState();
+          renderNotes();
+        });
+        list.appendChild(div);
+      });
+    }
+
+    function escapeHtml(str = "") {
+      return String(str).replace(/[&<>"']/g, s => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[s]));
+    }
+
+    // Timer
+    let timerSeconds = 90;
+    let timerDefault = 90;
+    let timerInterval = null;
+
+    function renderTimer() {
+      const m = String(Math.floor(timerSeconds / 60)).padStart(2, "0");
+      const s = String(timerSeconds % 60).padStart(2, "0");
+      document.getElementById("timerDisplay").textContent = `${m}:${s}`;
+    }
+
+    function toggleTimer() {
+      const btn = document.getElementById("timerToggleBtn");
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        btn.textContent = "Iniciar";
+      } else {
+        btn.textContent = "Pausar";
+        timerInterval = setInterval(() => {
+          if (timerSeconds > 0) {
+            timerSeconds--;
+            renderTimer();
+          } else {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            btn.textContent = "Iniciar";
+            beep(880, 0.25, "triangle");
+            setResponse("Tiempo terminado.");
+            speak("Tiempo terminado.");
+          }
+        }, 1000);
+      }
+    }
+
+    // Local command fallback
+    function localCommandReply(text) {
+      const q = text.toLowerCase().trim();
+      if (q.includes("proyecto")) {
+        openDrawer("proyectos");
+        const names = state.projects.map(p => p.name).join(", ");
+        return `Abriendo tus proyectos. Ahora tienes activos: ${names || "ninguno"}.`;
+      }
+      if (q.includes("nota")) {
+        openDrawer("notas");
+        return `Tienes ${state.notes.length} notas guardadas.`;
+      }
+      if (q.includes("rutina") || q.includes("hoy")) {
+        openDrawer("hoy");
+        const done = state.routine.filter(r => r.done).length;
+        return `Has completado ${done} de ${state.routine.length} pasos hoy. Tu racha va en ${state.streak}.`;
+      }
+      if (q.includes("cronómetro") || q.includes("temporizador")) {
+        openDrawer("hoy");
+        return "Aquí tienes el temporizador listo.";
+      }
+      if (q.includes("hola") || q.includes("buenas")) {
+        return "Hola, Matheo. ORIGIN.1 está listo. ¿Qué bloque arrancamos hoy?";
+      }
+      if (q.includes("hora")) {
+        const now = new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+        return `Son las ${now}.`;
+      }
+      return "Recibido en modo local. Puedes decirme 'abre proyectos', 'ver rutina', 'mis notas' o configurar tu API Key de Gemini en Ajustes para conversar libremente.";
+    }
+
+    // Gemini API caller with clear diagnostics for AQ. & AIza keys
+    async function callGeminiAPI(prompt) {
+      const key = (state.apiKey || "").trim();
+      const model = (state.model || "gemini-2.5-flash").trim();
+      if (!key) return { ok: false, error: "" };
+
+      const context = `Eres ORIGIN.1, el asistente personal breve, claro y motivador de Matheo. Responde en español en máximo 2 o 3 frases. Racha actual: ${state.streak}. Proyectos: ${state.projects.map(p => `${p.name} (${p.task})`).join("; ")}.`;
+      const body = {
+        contents: [{ parts: [{ text: `${context}\n\nUsuario: ${prompt}` }] }]
+      };
+
+      const urlWithKey = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
+
+      try {
+        const res = await fetch(urlWithKey, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const msg = data?.error?.message || res.statusText || "Error desconocido";
+          return { ok: false, error: `HTTP ${res.status} (${model}): ${msg}` };
+        }
+
+        const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!reply) {
+          return { ok: false, error: `Respuesta vacía de Gemini (${model}).` };
+        }
+        return { ok: true, text: reply.trim() };
+      } catch (err) {
+        return { ok: false, error: `Fallo de red/CORS: ${err?.message || err}` };
+      }
+    }
+
+    async function handleUserMessage(text) {
+      const clean = (text || "").trim();
+      if (!clean) return;
+
+      if (!state.apiKey) {
+        const reply = localCommandReply(clean);
+        setResponse(reply);
+        speak(reply);
+        setStatus("Modo local activo");
+        return;
+      }
+
+      setStatus("Consultando a Gemini...");
+      const result = await callGeminiAPI(clean);
+      if (result.ok) {
+        setResponse(result.text);
+        speak(result.text);
+        setStatus("Gemini conectado");
+      } else {
+        const fallback = localCommandReply(clean);
+        setResponse(fallback, `Error API Gemini → ${result.error}`);
+        speak(fallback);
+        setStatus("Error API · Respuesta local");
+      }
+    }
+
+    // Event Listeners
+    document.getElementById("orbBtn").addEventListener("click", () => {
+      if (!SpeechRecognition) {
+        setStatus("Tu navegador no soporta reconocimiento de voz");
+        setResponse("Usa el cuadro de texto de abajo o abre esta página en Safari/Chrome vía HTTPS.");
+        return;
+      }
+      if (!recognition) recognition = initRecognition();
+      if (isListening) {
+        recognition.stop();
+      } else {
+        try {
+          recognition.start();
+        } catch {
+          setStatus("Toca de nuevo para hablar");
+        }
+      }
+    });
+
+    document.getElementById("textForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = document.getElementById("textInput");
+      const val = input.value.trim();
+      if (!val) return;
+      input.value = "";
+      handleUserMessage(val);
+    });
+
+    document.getElementById("muteToggleBtn").addEventListener("click", () => {
+      state.muted = !state.muted;
+      saveState();
+      updateMuteBtn();
+    });
+
+    function updateMuteBtn() {
+      const btn = document.getElementById("muteToggleBtn");
+      btn.textContent = state.muted ? "🔇 Silencio" : "🔊 Voz";
+      btn.classList.toggle("active", !state.muted);
+    }
+
+    document.getElementById("drawerBtn").addEventListener("click", () => openDrawer("hoy"));
+    document.getElementById("settingsBtn").addEventListener("click", () => openDrawer("ajustes"));
+    document.getElementById("closeDrawerBtn").addEventListener("click", closeDrawer);
+    overlay.addEventListener("click", closeDrawer);
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    // Routine actions
+    document.getElementById("addRoutineBtn").addEventListener("click", () => {
+      const input = document.getElementById("newRoutineInput");
+      const text = input.value.trim();
+      if (!text) return;
+      state.routine.push({ id: uid(), text, done: false });
+      input.value = "";
+      saveState();
+      renderRoutine();
+    });
+
+    document.getElementById("resetDayBtn").addEventListener("click", () => {
+      state.routine.forEach(r => r.done = false);
+      saveState();
+      renderRoutine();
+    });
+
+    document.getElementById("completeStreakBtn").addEventListener("click", () => {
+      state.streak += 1;
+      saveState();
+      renderRoutine();
+      beep(880, 0.12);
+    });
+
+    // Timer actions
+    document.querySelectorAll("[data-preset]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        timerSeconds = Number(btn.dataset.preset);
+        timerDefault = timerSeconds;
+        renderTimer();
+      });
+    });
+    document.getElementById("timerToggleBtn").addEventListener("click", toggleTimer);
+    document.getElementById("timerResetBtn").addEventListener("click", () => {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      timerSeconds = timerDefault;
+      document.getElementById("timerToggleBtn").textContent = "Iniciar";
+      renderTimer();
+    });
+
+    // Project actions
+    document.getElementById("addProjectBtn").addEventListener("click", () => {
+      const name = document.getElementById("projNameInput").value.trim();
+      const task = document.getElementById("projTaskInput").value.trim() || "Definir siguiente paso";
+      const status = document.getElementById("projStatusInput").value;
+      if (!name) return;
+      state.projects.push({ id: uid(), name, task, status });
+      document.getElementById("projNameInput").value = "";
+      document.getElementById("projTaskInput").value = "";
+      saveState();
+      renderProjects();
+    });
+
+    // Note actions
+    document.getElementById("addNoteBtn").addEventListener("click", () => {
+      const title = document.getElementById("noteTitleInput").value.trim();
+      const tag = document.getElementById("noteTagInput").value.trim();
+      const body = document.getElementById("noteBodyInput").value.trim();
+      if (!title && !body) return;
+      state.notes.unshift({ id: uid(), title: title || "Nota", tag, body });
+      document.getElementById("noteTitleInput").value = "";
+      document.getElementById("noteTagInput").value = "";
+      document.getElementById("noteBodyInput").value = "";
+      saveState();
+      renderNotes();
+    });
+
+    // Settings actions
+    document.getElementById("testVoiceBtn").addEventListener("click", () => {
+      refreshVoices();
+      beep(660, 0.08);
+      speak("ORIGIN punto uno activo. Audio en español funcionando correctamente.", true);
+      setStatus("Probando voz...");
+    });
+
+    document.getElementById("saveApiBtn").addEventListener("click", () => {
+      state.apiKey = document.getElementById("apiKeyInput").value.trim();
+      state.model = document.getElementById("modelInput").value.trim() || "gemini-2.5-flash";
+      saveState();
+      setStatus("Ajustes de API guardados");
+      setResponse("Clave y modelo guardados en este navegador.");
+    });
+
+    document.getElementById("testApiBtn").addEventListener("click", async () => {
+      state.apiKey = document.getElementById("apiKeyInput").value.trim();
+      state.model = document.getElementById("modelInput").value.trim() || "gemini-2.5-flash";
+      saveState();
+      closeDrawer();
+      await handleUserMessage("Responde solo con: conexión Gemini correcta.");
+    });
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      document.getElementById("backupArea").value = JSON.stringify(state, null, 2);
+      setStatus("Respaldo generado en el cuadro");
+    });
+
+    document.getElementById("importBtn").addEventListener("click", () => {
+      try {
+        const parsed = JSON.parse(document.getElementById("backupArea").value);
+        state = { ...structuredClone(DEFAULT_STATE), ...parsed };
+        saveState();
+        initUI();
+        setStatus("Datos importados");
+      } catch {
+        setStatus("JSON inválido");
+      }
+    });
+
+    function initUI() {
+      updateGreeting();
+      updateMuteBtn();
+      renderRoutine();
+      renderProjects();
+      renderNotes();
+      renderTimer();
+      document.getElementById("apiKeyInput").value = state.apiKey || "";
+      document.getElementById("modelInput").value = state.model || "gemini-2.5-flash";
+      refreshVoices();
+    }
+
+    initUI();
+  </script>
+</body>
+</html>
