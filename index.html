@@ -1,0 +1,1877 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ORIGIN.2 // Stark HUD v2.0</title>
+  <style>
+    :root {
+      --bg: #05080f;
+      --panel: #0b1220;
+      --panel-2: #111b2e;
+      --border: rgba(0, 229, 255, 0.24);
+      --cyan: #00e5ff;
+      --gold: #f59e0b;
+      --violet: #a855f7;
+      --ok: #22c55e;
+      --err: #ef4444;
+      --cyan-soft: rgba(0, 229, 255, 0.14);
+      --gold-soft: rgba(245, 158, 11, 0.15);
+      --violet-soft: rgba(168, 85, 247, 0.16);
+      --text: #eaf6fa;
+      --muted: #8aa3b5;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: radial-gradient(circle at 50% 30%, #0e1e36 0%, #05080f 70%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      overflow: hidden;
+      transition: background 0.35s ease;
+    }
+
+    body.focus-mode {
+      background: radial-gradient(circle at 50% 45%, #09111d 0%, #030509 78%);
+    }
+
+    body.focus-mode .topbar .non-focus,
+    body.focus-mode .sub-block,
+    body.focus-mode .status-pill {
+      opacity: 0.32;
+      transition: opacity 0.25s ease;
+    }
+
+    button, input, textarea, select {
+      font-family: inherit;
+      color: var(--text);
+    }
+
+    .app {
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* Topbar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      z-index: 10;
+      border-bottom: 1px solid rgba(0, 229, 255, 0.08);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      font-size: 0.92rem;
+      color: var(--cyan);
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--gold);
+      box-shadow: 0 0 12px var(--gold);
+      animation: breathe 2.4s ease-in-out infinite;
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      background: rgba(11, 18, 32, 0.9);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 11px;
+      padding: 7px 10px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: transform 0.14s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.94);
+    }
+
+    .icon-btn.active {
+      border-color: var(--cyan);
+      background: var(--cyan-soft);
+      color: var(--cyan);
+    }
+
+    .icon-btn.gold-active {
+      border-color: var(--gold);
+      background: var(--gold-soft);
+      color: #fcd34d;
+    }
+
+    /* Main HUD */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 18px 12px;
+      text-align: center;
+      gap: 12px;
+      overflow-y: auto;
+    }
+
+    .greeting {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+    .sub-block {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .quick-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      max-width: 480px;
+    }
+
+    .chip-btn {
+      background: rgba(11, 18, 32, 0.86);
+      border: 1px solid rgba(0, 229, 255, 0.2);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.16s ease;
+    }
+
+    .chip-btn:active {
+      transform: scale(0.95);
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    /* Orb & Ripple */
+    .orb-wrap {
+      position: relative;
+      width: 212px;
+      height: 212px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 2px 0;
+    }
+
+    .orb-ripple {
+      position: absolute;
+      inset: 14px;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 229, 255, 0.35);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .orb-ripple.fire {
+      animation: rippleOut 0.65s ease-out forwards;
+    }
+
+    .orb-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 1.5px solid rgba(0, 229, 255, 0.28);
+      animation: spin 15s linear infinite;
+    }
+
+    .orb-ring::before {
+      content: "";
+      position: absolute;
+      top: -4px;
+      left: 50%;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--gold);
+      box-shadow: 0 0 12px var(--gold);
+      transform: translateX(-50%);
+    }
+
+    .orb-ring-2 {
+      position: absolute;
+      inset: 16px;
+      border-radius: 50%;
+      border: 1px dashed rgba(245, 158, 11, 0.36);
+      animation: spin-rev 22s linear infinite;
+    }
+
+    .orb {
+      width: 144px;
+      height: 144px;
+      border-radius: 50%;
+      border: 2px solid rgba(0, 229, 255, 0.82);
+      background: radial-gradient(circle at 38% 35%, rgba(0, 229, 255, 0.45), rgba(0, 120, 170, 0.16) 56%, rgba(5, 12, 24, 0.95));
+      box-shadow: 0 0 34px rgba(0, 229, 255, 0.28), inset 0 0 28px rgba(0, 229, 255, 0.22);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 800;
+      letter-spacing: 0.13em;
+      font-size: 0.76rem;
+      transition: transform 0.18s ease, box-shadow 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+      user-select: none;
+      z-index: 2;
+    }
+
+    .orb:active {
+      transform: scale(0.94);
+    }
+
+    .orb.listening {
+      border-color: var(--ok);
+      background: radial-gradient(circle at 38% 35%, rgba(34, 197, 94, 0.45), rgba(21, 128, 61, 0.18) 58%, rgba(5, 18, 12, 0.95));
+      box-shadow: 0 0 44px rgba(34, 197, 94, 0.55), inset 0 0 30px rgba(34, 197, 94, 0.3);
+      animation: pulse 1.15s ease-in-out infinite;
+    }
+
+    .orb.thinking {
+      border-color: var(--violet);
+      background: radial-gradient(circle at 38% 35%, rgba(168, 85, 247, 0.45), rgba(107, 33, 168, 0.18) 58%, rgba(12, 5, 24, 0.95));
+      box-shadow: 0 0 44px rgba(168, 85, 247, 0.55), inset 0 0 30px rgba(168, 85, 247, 0.3);
+      animation: pulse 0.85s ease-in-out infinite;
+    }
+
+    .orb.speaking {
+      border-color: var(--gold);
+      background: radial-gradient(circle at 38% 35%, rgba(245, 158, 11, 0.48), rgba(180, 83, 9, 0.18) 58%, rgba(20, 12, 4, 0.95));
+      box-shadow: 0 0 46px rgba(245, 158, 11, 0.58), inset 0 0 32px rgba(245, 158, 11, 0.34);
+      animation: pulse 0.95s ease-in-out infinite;
+    }
+
+    .status-pill {
+      font-size: 0.75rem;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(11, 18, 32, 0.92);
+      border: 1px solid var(--border);
+      color: var(--cyan);
+      max-width: 94%;
+    }
+
+    .response-box {
+      width: 100%;
+      max-width: 480px;
+      min-height: 60px;
+      background: rgba(11, 18, 32, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 14px;
+      font-size: 0.9rem;
+      line-height: 1.45;
+      text-align: left;
+      animation: fadeSlide 0.22s ease;
+    }
+
+    .api-error {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+      font-size: 0.74rem;
+      line-height: 1.35;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      word-break: break-word;
+    }
+
+    .input-bar {
+      display: flex;
+      gap: 8px;
+      width: 100%;
+      max-width: 480px;
+      padding: 8px 14px 16px;
+      margin: 0 auto;
+    }
+
+    .input-bar input {
+      flex: 1;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 13px;
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    .input-bar input:focus {
+      border-color: var(--cyan);
+    }
+
+    .send-btn {
+      background: var(--cyan);
+      color: #031018;
+      border: none;
+      border-radius: 12px;
+      padding: 0 16px;
+      font-weight: 800;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    /* Drawer */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(4px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+      z-index: 40;
+    }
+
+    .overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: min(94vw, 430px);
+      height: 100dvh;
+      background: #070d18;
+      border-left: 1px solid var(--border);
+      transform: translateX(100%);
+      transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .drawer.open {
+      transform: translateX(0);
+    }
+
+    .drawer-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 5px;
+      padding: 9px 10px;
+      overflow-x: auto;
+      border-bottom: 1px solid rgba(0, 229, 255, 0.12);
+    }
+
+    .tab-btn {
+      flex: 1;
+      white-space: nowrap;
+      padding: 7px 9px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: var(--panel);
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.16s ease;
+    }
+
+    .tab-btn.active {
+      color: var(--cyan);
+      border-color: var(--cyan);
+      background: var(--cyan-soft);
+    }
+
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid rgba(0, 229, 255, 0.16);
+      border-radius: 14px;
+      padding: 12px;
+      animation: fadeSlide 0.2s ease;
+    }
+
+    .card-title {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .col {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .field {
+      width: 100%;
+      background: var(--panel-2);
+      border: 1px solid rgba(0, 229, 255, 0.2);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.85rem;
+      outline: none;
+    }
+
+    .field:focus {
+      border-color: var(--cyan);
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.18s ease, border-color 0.18s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn.selected {
+      border-color: var(--cyan);
+      background: var(--cyan-soft);
+      color: var(--cyan);
+    }
+
+    .btn-primary {
+      background: var(--cyan);
+      color: #031018;
+      border-color: var(--cyan);
+    }
+
+    .btn-gold {
+      background: var(--gold-soft);
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.45);
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--cyan), var(--gold));
+      transition: width 0.28s ease;
+    }
+
+    .week-dots {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .day-dot {
+      flex: 1;
+      height: 24px;
+      border-radius: 7px;
+      background: var(--panel-2);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .day-dot.ok {
+      background: rgba(34, 197, 94, 0.18);
+      border-color: rgba(34, 197, 94, 0.5);
+      color: #86efac;
+    }
+
+    .day-dot.warn {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: rgba(245, 158, 11, 0.5);
+      color: #fcd34d;
+    }
+
+    .item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 10px;
+      background: var(--panel-2);
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      margin-bottom: 6px;
+      animation: fadeSlide 0.18s ease;
+    }
+
+    .item.done span {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .item-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .item-left span {
+      font-size: 0.84rem;
+      word-break: break-word;
+    }
+
+    .badge {
+      font-size: 0.69rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--cyan-soft);
+      color: var(--cyan);
+      border: 1px solid rgba(0, 229, 255, 0.3);
+      white-space: nowrap;
+    }
+
+    .badge.paused {
+      background: var(--gold-soft);
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+
+    .timer-display {
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-align: center;
+      color: var(--cyan);
+      margin: 6px 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .small {
+      font-size: 0.75rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .hidden { display: none !important; }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes spin-rev {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+    @keyframes breathe {
+      0%, 100% { opacity: 0.65; transform: scale(0.95); }
+      50% { opacity: 1; transform: scale(1.15); }
+    }
+    @keyframes rippleOut {
+      0% { opacity: 0.75; transform: scale(0.88); }
+      100% { opacity: 0; transform: scale(1.32); }
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="dot"></span>
+        ORIGIN.2
+      </div>
+      <div class="top-actions">
+        <button id="focusBtn" class="icon-btn non-focus" title="Modo enfoque">🎯</button>
+        <button id="muteBtn" class="icon-btn" title="Alternar voz">🔊</button>
+        <button id="drawerBtn" class="icon-btn" title="Abrir consola">☰ Panel</button>
+        <button id="settingsBtn" class="icon-btn non-focus" title="Ajustes">⚙️</button>
+      </div>
+    </header>
+
+    <main class="main">
+      <div>
+        <div id="greeting" class="greeting">Buenos días, Matheo</div>
+        <div id="subBlock" class="sub-block">Cargando estado del taller...</div>
+      </div>
+
+      <div class="quick-pills">
+        <button class="chip-btn" data-quick="¿Qué me toca ahora según mi energía y proyectos?">⚡ Qué me toca</button>
+        <button class="chip-btn" data-quick="Dame 3 ideas rápidas para un short de SIN EXCUSAS">🎬 Idea Short</button>
+        <button class="chip-btn" data-quick="pon temporizador 90 segundos">⏱️ 90s serie</button>
+        <button class="chip-btn" data-quick="cierre del día">🌙 Cierre</button>
+      </div>
+
+      <div class="orb-wrap">
+        <div id="orbRipple" class="orb-ripple"></div>
+        <div class="orb-ring"></div>
+        <div class="orb-ring-2"></div>
+        <button id="orbBtn" class="orb" aria-label="Hablar con ORIGIN.2">
+          <span id="orbLabel">HABLAR</span>
+        </button>
+      </div>
+
+      <div id="statusPill" class="status-pill">ORIGIN.2 listo · gemini-3.5-flash-lite</div>
+
+      <div class="response-box">
+        <div id="responseText">ORIGIN.2 v2.0 en línea. SIN EXCUSAS al frente, Studio M activo y EVO en bóveda segura. Toca el orbe o escribe una orden.</div>
+        <div id="apiErrorBox" class="api-error hidden"></div>
+      </div>
+    </main>
+
+    <form id="textForm" class="input-bar">
+      <input id="textInput" type="text" placeholder="Ej: 'anota: grabar hook del short' o pregunta libre..." autocomplete="off" />
+      <button type="submit" class="send-btn">Enviar</button>
+    </form>
+  </div>
+
+  <div id="overlay" class="overlay"></div>
+  <aside id="drawer" class="drawer" aria-hidden="true">
+    <div class="drawer-header">
+      <strong style="color: var(--cyan); letter-spacing: 0.12em;">ORIGIN.2 // CONSOLA</strong>
+      <button id="closeDrawerBtn" class="icon-btn">✕</button>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="hoy">Hoy</button>
+      <button class="tab-btn" data-tab="proyectos">Proyectos</button>
+      <button class="tab-btn" data-tab="notas">Notas</button>
+      <button class="tab-btn" data-tab="ajustes">Ajustes</button>
+    </div>
+
+    <div class="drawer-body">
+      <!-- TAB HOY -->
+      <section id="tab-hoy" class="col">
+        <div class="card">
+          <div class="card-title">
+            <span>Energía & Tono</span>
+            <span id="energyBadge" class="badge">Alta</span>
+          </div>
+          <div class="row">
+            <button class="btn" data-energy="Alta" style="flex:1;">⚡ Alta</button>
+            <button class="btn" data-energy="Media" style="flex:1;">🔋 Media</button>
+            <button class="btn" data-energy="Baja" style="flex:1;">🛡️ Baja</button>
+          </div>
+          <div class="row" style="margin-top:8px;">
+            <button class="btn" data-tone="Taller" style="flex:1;">🤖 Taller</button>
+            <button class="btn" data-tone="Disciplina" style="flex:1;">🔥 Disciplina</button>
+            <button class="btn" data-tone="Estudio" style="flex:1;">📘 Estudio</button>
+          </div>
+          <div class="row" style="margin-top:8px;">
+            <button id="closingBtn" class="btn btn-gold" style="width:100%;">🌙 Cerrar jornada & calcular 8h sueño</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Rutina Diaria</span>
+            <span id="streakBadge" class="badge">Racha: 1</span>
+          </div>
+          <div class="progress-track"><div id="routineProgress" class="progress-fill"></div></div>
+          <div id="routineList"></div>
+          <div class="row" style="margin-top:8px;">
+            <input id="newRoutineInput" class="field" type="text" placeholder="Nuevo paso de rutina..." />
+            <button id="addRoutineBtn" class="btn btn-primary">+</button>
+          </div>
+          <div class="row" style="margin-top:8px;">
+            <button id="resetDayBtn" class="btn" style="flex:1;">Reiniciar día</button>
+            <button id="streakPlusBtn" class="btn btn-primary" style="flex:1;">+1 día cumplido</button>
+          </div>
+          <div class="small" style="margin-top:8px;">Últimos 7 días (regla: no fallar 2 días seguidos):</div>
+          <div id="weekDots" class="week-dots"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Temporizador & Series</span>
+            <span id="setsBadge" class="badge">Series: 0</span>
+          </div>
+          <div id="timerDisplay" class="timer-display">01:30</div>
+          <div class="row">
+            <button class="btn" data-preset="60" style="flex:1;">1m</button>
+            <button class="btn" data-preset="90" style="flex:1;">1m30</button>
+            <button class="btn" data-preset="120" style="flex:1;">2m</button>
+            <button class="btn" data-preset="1500" style="flex:1;">25m</button>
+          </div>
+          <div class="row" style="margin-top:8px;">
+            <button id="timerToggleBtn" class="btn btn-primary" style="flex:1;">Iniciar</button>
+            <button id="timerResetBtn" class="btn" style="flex:1;">Reiniciar</button>
+            <button id="setPlusBtn" class="btn" style="flex:1;">+1 Serie</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>Historial de cierres</span></div>
+          <div id="closingsList" class="small">Sin cierres registrados todavía.</div>
+        </div>
+      </section>
+
+      <!-- TAB PROYECTOS -->
+      <section id="tab-proyectos" class="col hidden">
+        <div class="card">
+          <div class="card-title">
+            <span>SIN EXCUSAS · Short Semanal</span>
+            <span id="shortWeekBadge" class="badge">0 / 4 fases</span>
+          </div>
+          <div id="shortStages"></div>
+          <div class="row" style="margin-top:8px;">
+            <button id="nextShortStageBtn" class="btn btn-primary" style="flex:1;">Avanzar fase</button>
+            <button id="resetShortWeekBtn" class="btn" style="flex:1;">Nueva semana</button>
+          </div>
+          <div class="small" style="margin-top:10px;font-weight:700;color:var(--text);">Banco rápido de ganchos:</div>
+          <div id="hooksList" style="margin-top:6px;"></div>
+          <div class="row" style="margin-top:6px;">
+            <input id="newHookInput" class="field" type="text" placeholder="Añadir gancho para short..." />
+            <button id="addHookBtn" class="btn btn-primary">+</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>Proyectos Activos</span></div>
+          <div id="activeProjectsList"></div>
+          <div class="col" style="margin-top:8px;">
+            <input id="projNameInput" class="field" type="text" placeholder="Nombre del proyecto" />
+            <input id="projTaskInput" class="field" type="text" placeholder="Siguiente micro-tarea" />
+            <button id="addProjectBtn" class="btn btn-primary">Añadir proyecto activo</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Bóveda (En pausa)</span>
+            <span class="badge paused">Pausados</span>
+          </div>
+          <div id="pausedProjectsList"></div>
+        </div>
+      </section>
+
+      <!-- TAB NOTAS -->
+      <section id="tab-notas" class="col hidden">
+        <div class="card">
+          <div class="card-title"><span>Nueva nota</span></div>
+          <div class="col">
+            <input id="noteTitleInput" class="field" type="text" placeholder="Título" />
+            <input id="noteTagInput" class="field" type="text" placeholder="Etiqueta (ej. SIN EXCUSAS, Studio M)" />
+            <textarea id="noteBodyInput" class="field" rows="3" placeholder="Contenido de la nota..."></textarea>
+            <button id="addNoteBtn" class="btn btn-primary">Guardar nota</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>Bitácora</span></div>
+          <input id="noteSearchInput" class="field" type="text" placeholder="Filtrar notas..." style="margin-bottom:8px;" />
+          <div id="notesList"></div>
+        </div>
+      </section>
+
+      <!-- TAB AJUSTES -->
+      <section id="tab-ajustes" class="col hidden">
+        <div class="card">
+          <div class="card-title"><span>Voz & Sonidos SFX</span></div>
+          <div class="row" style="margin-bottom:8px;">
+            <button id="sfxToggleBtn" class="btn active" style="flex:1;">🔔 SFX: ON</button>
+            <button id="testVoiceBtn" class="btn btn-primary" style="flex:1;">🔊 Probar voz</button>
+          </div>
+          <div id="voiceInfo" class="small"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>Gemini API (gemini-3.5-flash-lite)</span></div>
+          <div class="col">
+            <input id="apiKeyInput" class="field" type="password" placeholder="Pega tu clave (AQ. o AIza...)" />
+            <input id="modelInput" class="field" type="text" value="gemini-3.5-flash-lite" readonly />
+            <button id="saveApiBtn" class="btn btn-primary">Guardar clave</button>
+            <button id="testApiBtn" class="btn">Probar conexión</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>Respaldo & Memoria</span></div>
+          <div class="row">
+            <button id="exportBtn" class="btn" style="flex:1;">Exportar JSON</button>
+            <button id="importBtn" class="btn" style="flex:1;">Importar JSON</button>
+          </div>
+          <button id="clearMemoryBtn" class="btn" style="width:100%;margin-top:8px;">Borrar memoria de charla</button>
+          <textarea id="backupArea" class="field" rows="3" placeholder="Respaldo JSON..." style="margin-top:8px;"></textarea>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <script>
+    const STORAGE_KEY = "origin_v2_0_state";
+    const REQUIRED_MODEL = "gemini-3.5-flash-lite";
+
+    const DEFAULT_STATE = {
+      apiKey: "",
+      model: REQUIRED_MODEL,
+      muted: false,
+      sfx: true,
+      focus: false,
+      energy: "Alta",
+      tone: "Taller",
+      streak: 1,
+      sets: 0,
+      weekHistory: ["ok", "ok", "ok", "ok", "ok", "ok", "ok"],
+      routine: [
+        { id: "r1", text: "Agua y arranque rápido al despertar", done: false },
+        { id: "r2", text: "Calistenia matutina (regla: no fallar 2 días seguidos)", done: false },
+        { id: "r3", text: "Avance en SIN EXCUSAS o Studio M", done: false }
+      ],
+      shortPipeline: [
+        { id: "s1", label: "Idea y gancho del short", done: false },
+        { id: "s2", label: "Grabar / reunir clips", done: false },
+        { id: "s3", label: "Editar y subtitular", done: false },
+        { id: "s4", label: "Subir short semanal", done: false }
+      ],
+      hooks: [
+        "Si fallas hoy, no dejes que mañana sea el segundo día.",
+        "La disciplina empieza cuando no tienes ganas.",
+        "Un short a la semana pesa más que cien ideas guardadas."
+      ],
+      projects: [
+        { id: "p1", name: "SIN EXCUSAS", task: "Publicar el short semanal de motivación", status: "Activo" },
+        { id: "p2", name: "Studio M", task: "Revisar y actualizar artículos activos", status: "Activo" },
+        { id: "p3", name: "EVO", task: "En pausa temporal hasta retomar desarrollo", status: "Pausado" },
+        { id: "p4", name: "EVO Kids", task: "En pausa temporal hasta retomar desarrollo", status: "Pausado" }
+      ],
+      notes: [
+        { id: "n1", title: "Enfoque SIN EXCUSAS", tag: "SIN EXCUSAS", body: "Constancia de 1 short semanal con mensajes directos de disciplina." }
+      ],
+      closings: [],
+      chatMemory: []
+    };
+
+    function safeClone(obj) {
+      try { return structuredClone(obj); } catch { return JSON.parse(JSON.stringify(obj)); }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return safeClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return {
+          ...safeClone(DEFAULT_STATE),
+          ...parsed,
+          model: REQUIRED_MODEL,
+          weekHistory: Array.isArray(parsed.weekHistory) && parsed.weekHistory.length === 7
+            ? parsed.weekHistory
+            : safeClone(DEFAULT_STATE.weekHistory)
+        };
+      } catch {
+        return safeClone(DEFAULT_STATE);
+      }
+    }
+
+    let state = loadState();
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {}
+    }
+
+    function uid() {
+      return Math.random().toString(36).slice(2, 9);
+    }
+
+    function escapeHtml(str = "") {
+      return String(str).replace(/[&<>"']/g, s => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[s]));
+    }
+
+    // Visual ripple & SFX
+    function triggerRipple() {
+      const r = document.getElementById("orbRipple");
+      if (!r) return;
+      r.classList.remove("fire");
+      void r.offsetWidth;
+      r.classList.add("fire");
+    }
+
+    let audioCtx = null;
+    function sfx(type = "tap") {
+      if (!state.sfx) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === "listen") {
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.11);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          osc.start(now); osc.stop(now + 0.12);
+        } else if (type === "success") {
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(660, now);
+          osc.frequency.setValueAtTime(990, now + 0.07);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+          osc.start(now); osc.stop(now + 0.16);
+        } else if (type === "alarm") {
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(780, now);
+          osc.frequency.setValueAtTime(520, now + 0.14);
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+          osc.start(now); osc.stop(now + 0.32);
+        } else {
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(600, now);
+          gain.gain.setValueAtTime(0.04, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+          osc.start(now); osc.stop(now + 0.05);
+        }
+      } catch {}
+    }
+
+    // Speech synthesis
+    let voicesCache = [];
+    function refreshVoices() {
+      if (!("speechSynthesis" in window)) return;
+      try {
+        voicesCache = window.speechSynthesis.getVoices() || [];
+        const esCount = voicesCache.filter(v => (v.lang || "").toLowerCase().startsWith("es")).length;
+        const vi = document.getElementById("voiceInfo");
+        if (vi) vi.textContent = `Voces detectadas: ${voicesCache.length} (español: ${esCount})`;
+      } catch {}
+    }
+    if ("speechSynthesis" in window) {
+      refreshVoices();
+      window.speechSynthesis.onvoiceschanged = refreshVoices;
+    }
+
+    function setOrbVisual(mode = "idle") {
+      const orb = document.getElementById("orbBtn");
+      const label = document.getElementById("orbLabel");
+      orb.classList.remove("listening", "thinking", "speaking");
+      if (mode === "listening") {
+        orb.classList.add("listening");
+        label.textContent = "ESCUCHANDO";
+      } else if (mode === "thinking") {
+        orb.classList.add("thinking");
+        label.textContent = "PROCESANDO";
+      } else if (mode === "speaking") {
+        orb.classList.add("speaking");
+        label.textContent = "HABLANDO";
+      } else {
+        label.textContent = "HABLAR";
+      }
+    }
+
+    function speak(text, force = false) {
+      if ((state.muted && !force) || !("speechSynthesis" in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = "es-ES";
+        utter.rate = 1.04;
+        utter.pitch = 0.98;
+
+        const esVoices = voicesCache.filter(v => (v.lang || "").toLowerCase().startsWith("es"));
+        const chosen = esVoices.find(v => v.lang.toLowerCase() === "es-es") || esVoices[0] || null;
+        if (chosen) utter.voice = chosen;
+
+        utter.onstart = () => setOrbVisual("speaking");
+        utter.onend = () => setOrbVisual(isListening ? "listening" : "idle");
+        utter.onerror = () => setOrbVisual(isListening ? "listening" : "idle");
+
+        window.speechSynthesis.speak(utter);
+      } catch {
+        setOrbVisual("idle");
+      }
+    }
+
+    // Speech recognition
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    let isListening = false;
+
+    function initRecognition() {
+      if (!SpeechRecognition) return null;
+      const r = new SpeechRecognition();
+      r.lang = "es-ES";
+      r.interimResults = false;
+      r.maxAlternatives = 1;
+
+      r.onstart = () => {
+        isListening = true;
+        setOrbVisual("listening");
+        sfx("listen");
+        setStatus("Escuchando... habla claro");
+      };
+
+      r.onresult = (event) => {
+        const transcript = event.results?.[0]?.[0]?.transcript || "";
+        setStatus(`Tú: "${transcript}"`);
+        handleUserMessage(transcript);
+      };
+
+      r.onerror = (e) => {
+        setStatus(`Micro: ${e.error || "revisa permisos"}`);
+      };
+
+      r.onend = () => {
+        isListening = false;
+        setOrbVisual("idle");
+      };
+
+      return r;
+    }
+
+    // UI helpers
+    function setStatus(msg) {
+      document.getElementById("statusPill").textContent = msg;
+    }
+
+    function setResponse(text, err = "") {
+      const box = document.getElementById("responseText");
+      box.textContent = text;
+      box.parentElement.style.animation = "none";
+      void box.parentElement.offsetWidth;
+      box.parentElement.style.animation = "fadeSlide 0.2s ease";
+
+      const errBox = document.getElementById("apiErrorBox");
+      if (err) {
+        errBox.textContent = err;
+        errBox.classList.remove("hidden");
+      } else {
+        errBox.textContent = "";
+        errBox.classList.add("hidden");
+      }
+    }
+
+    function updateHeader() {
+      const h = new Date().getHours();
+      const greet = h < 12 ? "Buenos días, Matheo" : h < 20 ? "Buenas tardes, Matheo" : "Buenas noches, Matheo";
+      document.getElementById("greeting").textContent = greet;
+      document.getElementById("subBlock").textContent = `Energía: ${state.energy} · Tono: ${state.tone} · Racha: ${state.streak}d`;
+      document.getElementById("energyBadge").textContent = state.energy;
+
+      document.querySelectorAll("[data-energy]").forEach(b => {
+        b.classList.toggle("selected", b.dataset.energy === state.energy);
+      });
+      document.querySelectorAll("[data-tone]").forEach(b => {
+        b.classList.toggle("selected", b.dataset.tone === state.tone);
+      });
+    }
+
+    // Drawer & Tabs
+    const drawer = document.getElementById("drawer");
+    const overlay = document.getElementById("overlay");
+
+    function openDrawer(tab = "hoy") {
+      drawer.classList.add("open");
+      overlay.classList.add("open");
+      drawer.setAttribute("aria-hidden", "false");
+      switchTab(tab);
+      sfx("tap");
+    }
+
+    function closeDrawer() {
+      drawer.classList.remove("open");
+      overlay.classList.remove("open");
+      drawer.setAttribute("aria-hidden", "true");
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll(".tab-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.tab === tab);
+      });
+      ["hoy", "proyectos", "notas", "ajustes"].forEach(id => {
+        document.getElementById(`tab-${id}`).classList.toggle("hidden", id !== tab);
+      });
+      sfx("tap");
+    }
+
+    // Renders
+    function renderRoutine() {
+      document.getElementById("streakBadge").textContent = `Racha: ${state.streak}`;
+      const doneCount = state.routine.filter(r => r.done).length;
+      const pct = state.routine.length ? Math.round((doneCount / state.routine.length) * 100) : 0;
+      document.getElementById("routineProgress").style.width = `${pct}%`;
+
+      const list = document.getElementById("routineList");
+      list.innerHTML = "";
+      state.routine.forEach(item => {
+        const div = document.createElement("div");
+        div.className = `item ${item.done ? "done" : ""}`;
+        div.innerHTML = `
+          <label class="item-left" style="cursor:pointer;">
+            <input type="checkbox" ${item.done ? "checked" : ""} />
+            <span>${escapeHtml(item.text)}</span>
+          </label>
+          <button class="btn btn-danger" style="padding:4px 8px;font-size:0.72rem;">✕</button>
+        `;
+        div.querySelector("input").addEventListener("change", (e) => {
+          item.done = e.target.checked;
+          saveState();
+          renderRoutine();
+          sfx("success");
+        });
+        div.querySelector("button").addEventListener("click", () => {
+          state.routine = state.routine.filter(r => r.id !== item.id);
+          saveState();
+          renderRoutine();
+        });
+        list.appendChild(div);
+      });
+
+      const days = ["L", "M", "X", "J", "V", "S", "D"];
+      const dots = document.getElementById("weekDots");
+      dots.innerHTML = "";
+      state.weekHistory.forEach((st, i) => {
+        const d = document.createElement("div");
+        d.className = `day-dot ${st === "ok" ? "ok" : st === "warn" ? "warn" : ""}`;
+        d.textContent = days[i] || "•";
+        dots.appendChild(d);
+      });
+    }
+
+    function renderShortModule() {
+      const done = state.shortPipeline.filter(s => s.done).length;
+      document.getElementById("shortWeekBadge").textContent = `${done} / ${state.shortPipeline.length} fases`;
+      const container = document.getElementById("shortStages");
+      container.innerHTML = "";
+      state.shortPipeline.forEach(st => {
+        const div = document.createElement("div");
+        div.className = `item ${st.done ? "done" : ""}`;
+        div.innerHTML = `
+          <label class="item-left" style="cursor:pointer;">
+            <input type="checkbox" ${st.done ? "checked" : ""} />
+            <span>${escapeHtml(st.label)}</span>
+          </label>
+        `;
+        div.querySelector("input").addEventListener("change", (e) => {
+          st.done = e.target.checked;
+          saveState();
+          renderShortModule();
+          sfx("success");
+        });
+        container.appendChild(div);
+      });
+
+      const hooksEl = document.getElementById("hooksList");
+      hooksEl.innerHTML = "";
+      state.hooks.forEach((h, idx) => {
+        const div = document.createElement("div");
+        div.className = "item";
+        div.innerHTML = `
+          <span style="font-size:0.78rem;flex:1;">"${escapeHtml(h)}"</span>
+          <button class="btn btn-danger" style="padding:3px 7px;font-size:0.7rem;">✕</button>
+        `;
+        div.querySelector("button").addEventListener("click", () => {
+          state.hooks.splice(idx, 1);
+          saveState();
+          renderShortModule();
+        });
+        hooksEl.appendChild(div);
+      });
+    }
+
+    function renderProjects() {
+      const activeList = document.getElementById("activeProjectsList");
+      const pausedList = document.getElementById("pausedProjectsList");
+      activeList.innerHTML = "";
+      pausedList.innerHTML = "";
+
+      state.projects.forEach(p => {
+        const isPaused = p.status === "Pausado";
+        const div = document.createElement("div");
+        div.className = "item";
+        div.style.flexDirection = "column";
+        div.style.alignItems = "stretch";
+        div.innerHTML = `
+          <div class="row" style="justify-content:space-between;">
+            <strong style="font-size:0.88rem;">${escapeHtml(p.name)}</strong>
+            <div class="row" style="gap:5px;">
+              <span class="badge ${isPaused ? "paused" : ""}">${escapeHtml(p.status)}</span>
+              <button class="btn toggle-pause-btn" style="padding:3px 7px;font-size:0.7rem;">${isPaused ? "Reactivar" : "Pausar"}</button>
+              <button class="btn btn-danger del-proj-btn" style="padding:3px 7px;font-size:0.7rem;">✕</button>
+            </div>
+          </div>
+          <div class="small" style="margin-top:4px;">Foco: ${escapeHtml(p.task)}</div>
+          <div class="row" style="margin-top:6px;">
+            <input class="field task-edit" type="text" value="${escapeHtml(p.task)}" />
+            <button class="btn save-task-btn" style="padding:6px 9px;">OK</button>
+          </div>
+        `;
+        div.querySelector(".toggle-pause-btn").addEventListener("click", () => {
+          p.status = isPaused ? "Activo" : "Pausado";
+          saveState();
+          renderProjects();
+          sfx("tap");
+        });
+        div.querySelector(".del-proj-btn").addEventListener("click", () => {
+          state.projects = state.projects.filter(x => x.id !== p.id);
+          saveState();
+          renderProjects();
+        });
+        div.querySelector(".save-task-btn").addEventListener("click", () => {
+          const val = div.querySelector(".task-edit").value.trim();
+          if (!val) return;
+          p.task = val;
+          saveState();
+          renderProjects();
+          sfx("success");
+        });
+
+        if (isPaused) pausedList.appendChild(div);
+        else activeList.appendChild(div);
+      });
+
+      if (!activeList.children.length) activeList.innerHTML = `<div class="small">Sin proyectos activos.</div>`;
+      if (!pausedList.children.length) pausedList.innerHTML = `<div class="small">Bóveda vacía.</div>`;
+    }
+
+    function renderNotes() {
+      const q = (document.getElementById("noteSearchInput")?.value || "").toLowerCase().trim();
+      const list = document.getElementById("notesList");
+      list.innerHTML = "";
+      const filtered = state.notes.filter(n =>
+        !q ||
+        (n.title || "").toLowerCase().includes(q) ||
+        (n.tag || "").toLowerCase().includes(q) ||
+        (n.body || "").toLowerCase().includes(q)
+      );
+      if (!filtered.length) {
+        list.innerHTML = `<div class="small">No hay notas que coincidan.</div>`;
+        return;
+      }
+      filtered.forEach(n => {
+        const div = document.createElement("div");
+        div.className = "item";
+        div.style.flexDirection = "column";
+        div.style.alignItems = "stretch";
+        div.innerHTML = `
+          <div class="row" style="justify-content:space-between;">
+            <strong style="font-size:0.86rem;">${escapeHtml(n.title)}</strong>
+            <div class="row" style="gap:5px;">
+              ${n.tag ? `<span class="badge">${escapeHtml(n.tag)}</span>` : ""}
+              <button class="btn btn-danger" style="padding:3px 7px;font-size:0.7rem;">✕</button>
+            </div>
+          </div>
+          <div class="small" style="margin-top:4px;white-space:pre-wrap;">${escapeHtml(n.body)}</div>
+        `;
+        div.querySelector("button").addEventListener("click", () => {
+          state.notes = state.notes.filter(x => x.id !== n.id);
+          saveState();
+          renderNotes();
+        });
+        list.appendChild(div);
+      });
+    }
+
+    function renderClosings() {
+      const el = document.getElementById("closingsList");
+      if (!state.closings.length) {
+        el.textContent = "Sin cierres registrados todavía.";
+        return;
+      }
+      el.innerHTML = state.closings.slice(0, 5).map(c =>
+        `<div style="padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.05);">${escapeHtml(c.date)} · ${escapeHtml(c.summary)}</div>`
+      ).join("");
+    }
+
+    // Timer
+    let timerSec = 90;
+    let timerBase = 90;
+    let timerId = null;
+
+    function renderTimer() {
+      const m = String(Math.floor(timerSec / 60)).padStart(2, "0");
+      const s = String(timerSec % 60).padStart(2, "0");
+      document.getElementById("timerDisplay").textContent = `${m}:${s}`;
+      document.getElementById("setsBadge").textContent = `Series: ${state.sets}`;
+    }
+
+    function setTimerSeconds(sec) {
+      clearInterval(timerId);
+      timerId = null;
+      document.getElementById("timerToggleBtn").textContent = "Iniciar";
+      timerSec = Math.max(5, Math.min(7200, sec));
+      timerBase = timerSec;
+      renderTimer();
+    }
+
+    function toggleTimer() {
+      const btn = document.getElementById("timerToggleBtn");
+      if (timerId) {
+        clearInterval(timerId);
+        timerId = null;
+        btn.textContent = "Iniciar";
+      } else {
+        btn.textContent = "Pausar";
+        sfx("tap");
+        timerId = setInterval(() => {
+          if (timerSec > 0) {
+            timerSec--;
+            if (timerSec <= 3 && timerSec > 0) sfx("tap");
+            renderTimer();
+          } else {
+            clearInterval(timerId);
+            timerId = null;
+            btn.textContent = "Iniciar";
+            state.sets += 1;
+            saveState();
+            renderTimer();
+            sfx("alarm");
+            const msg = `Bloque completado. Serie número ${state.sets} registrada.`;
+            setResponse(msg);
+            speak(msg);
+          }
+        }, 1000);
+      }
+    }
+
+    // Closing ritual
+    function doClosing() {
+      const done = state.routine.filter(r => r.done).length;
+      const now = new Date();
+      const wakeH = (now.getHours() + 8) % 24;
+      const wakeStr = `${String(wakeH).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+      const dateStr = now.toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit" });
+      const summary = `${done}/${state.routine.length} rutina · Racha ${state.streak}d · Despertar 8h: ${wakeStr}`;
+      state.closings.unshift({ date: dateStr, summary });
+      state.closings = state.closings.slice(0, 10);
+      saveState();
+      renderClosings();
+      closeDrawer();
+      sfx("success");
+      const msg = `Cierre guardado. Hoy completaste ${done} de ${state.routine.length} pasos, racha en ${state.streak} días. Para dormir 8 horas, apuntas a despertar a las ${wakeStr}.`;
+      setResponse(msg);
+      speak(msg);
+      setStatus("Jornada cerrada");
+    }
+
+    // Direct actions from voice/text
+    function runDirectAction(rawText) {
+      const t = rawText.trim();
+      const low = t.toLowerCase();
+
+      if (low.startsWith("anota:") || low.startsWith("nota:")) {
+        const body = t.replace(/^(anota:|nota:)/i, "").trim();
+        if (body) {
+          state.notes.unshift({ id: uid(), title: body.slice(0, 32), tag: "RÁPIDA", body });
+          saveState();
+          renderNotes();
+          sfx("success");
+          const msg = `Anotado en bitácora: ${body}`;
+          setResponse(msg);
+          speak(msg);
+          setStatus("Nota guardada");
+          return true;
+        }
+      }
+
+      const timerMatch = low.match(/(?:pon|pone|temporizador|cronómetro)\s*(?:a|de|en)?\s*(\d+)\s*(segundos?|seg|s|minutos?|min|m)/i);
+      if (timerMatch) {
+        const num = parseInt(timerMatch[1], 10);
+        const unit = timerMatch[2].toLowerCase();
+        const secs = unit.startsWith("m") ? num * 60 : num;
+        setTimerSeconds(secs);
+        toggleTimer();
+        const msg = `Temporizador iniciado en ${num} ${unit.startsWith("m") ? "minutos" : "segundos"}.`;
+        setResponse(msg);
+        speak(msg);
+        setStatus("Temporizador activo");
+        return true;
+      }
+
+      if (low.includes("cierre del día") || low.includes("cerrar jornada")) {
+        doClosing();
+        return true;
+      }
+
+      if (low.includes("abre proyectos") || low.includes("ver proyectos")) {
+        openDrawer("proyectos");
+        return true;
+      }
+
+      if (low.includes("abre notas") || low.includes("ver notas")) {
+        openDrawer("notas");
+        return true;
+      }
+
+      if (low.includes("abre rutina") || low.includes("ver rutina")) {
+        openDrawer("hoy");
+        return true;
+      }
+
+      return false;
+    }
+
+    function localFallback(text) {
+      const q = text.toLowerCase();
+      if (q.includes("short") || q.includes("sin excusas")) {
+        const hook = state.hooks[Math.floor(Math.random() * state.hooks.length)] || "Un short semanal sin excusas.";
+        return `Modo SIN EXCUSAS: "${hook}" Graba un clip corto, limpia el audio y súbelo esta semana.`;
+      }
+      if (q.includes("toca") || q.includes("energía")) {
+        const active = state.projects.find(p => p.status === "Activo");
+        return `Con energía ${state.energy}, ataca ${active ? active.name : "tu rutina"}: ${active ? active.task : "completa tu siguiente paso"}.`;
+      }
+      if (q.includes("hola") || q.includes("buenas")) {
+        return "ORIGIN.2 listo, jefe. Racha en marcha, SIN EXCUSAS activo y sin distracciones. ¿Qué movemos?";
+      }
+      return "Modo local activo. Usa 'anota: ...', 'pon temporizador 90 segundos' o configura tu clave de Gemini en Ajustes para respuestas con gemini-3.5-flash-lite.";
+    }
+
+    // Gemini API (locked to gemini-3.5-flash-lite)
+    async function askGemini(prompt) {
+      const key = (state.apiKey || "").trim();
+      if (!key) return { ok: false, error: "Sin clave configurada en Ajustes." };
+
+      const toneGuide =
+        state.tone === "Disciplina"
+          ? "Habla seco, directo, exigente y sin rodeos, enfocado en acción inmediata."
+          : state.tone === "Estudio"
+          ? "Habla claro, estructurado y didáctico, resumiendo en puntos simples."
+          : "Habla con actitud estilo Iron Man / taller: ingenioso, rápido, seguro y motivador, tratando a Matheo de tú.";
+
+      const activeProj = state.projects.filter(p => p.status === "Activo").map(p => `${p.name} (${p.task})`).join(" | ");
+      const systemText = `Eres ORIGIN.2, asistente personal de Matheo. ${toneGuide} Responde siempre en español en máximo 2 o 3 frases breves. Estado: energía ${state.energy}, racha ${state.streak} días, proyectos activos: ${activeProj}.`;
+
+      const contents = [];
+      (state.chatMemory || []).slice(-6).forEach(m => {
+        contents.push({ role: m.role, parts: [{ text: m.text }] });
+      });
+      contents.push({ role: "user", parts: [{ text: prompt }] });
+
+      const body = {
+        systemInstruction: { parts: [{ text: systemText }] },
+        contents
+      };
+
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${REQUIRED_MODEL}:generateContent?key=${encodeURIComponent(key)}`;
+
+      try {
+        let res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+        let data = await res.json().catch(() => ({}));
+
+        if (!res.ok && (res.status === 401 || res.status === 403)) {
+          const resAuth = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${REQUIRED_MODEL}:generateContent`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": `Bearer ${key}`
+            },
+            body: JSON.stringify(body)
+          });
+          const dataAuth = await resAuth.json().catch(() => ({}));
+          if (resAuth.ok) {
+            res = resAuth;
+            data = dataAuth;
+          } else {
+            return { ok: false, error: `HTTP ${resAuth.status}: ${dataAuth?.error?.message || resAuth.statusText}` };
+          }
+        }
+
+        if (!res.ok) {
+          return { ok: false, error: `HTTP ${res.status}: ${data?.error?.message || res.statusText}` };
+        }
+
+        const out = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!out) return { ok: false, error: "Respuesta vacía del modelo." };
+
+        state.chatMemory.push({ role: "user", text: prompt });
+        state.chatMemory.push({ role: "model", text: out.trim() });
+        state.chatMemory = state.chatMemory.slice(-10);
+        saveState();
+
+        return { ok: true, text: out.trim() };
+      } catch (err) {
+        return { ok: false, error: `Red/CORS: ${err?.message || err}` };
+      }
+    }
+
+    async function handleUserMessage(text) {
+      const clean = (text || "").trim();
+      if (!clean) return;
+      triggerRipple();
+
+      if (runDirectAction(clean)) return;
+
+      if (!state.apiKey) {
+        const reply = localFallback(clean);
+        setResponse(reply);
+        speak(reply);
+        sfx("success");
+        setStatus("Modo local");
+        return;
+      }
+
+      setOrbVisual("thinking");
+      setStatus(`Consultando ${REQUIRED_MODEL}...`);
+      const res = await askGemini(clean);
+      setOrbVisual("idle");
+
+      if (res.ok) {
+        setResponse(res.text);
+        speak(res.text);
+        sfx("success");
+        setStatus(`${REQUIRED_MODEL} en línea`);
+      } else {
+        const fb = localFallback(clean);
+        setResponse(fb, `Error API → ${res.error}`);
+        speak(fb);
+        setStatus("Error API · Fallback local");
+      }
+    }
+
+    // Bind events safely
+    document.getElementById("orbBtn").addEventListener("click", () => {
+      triggerRipple();
+      if (!SpeechRecognition) {
+        setStatus("Usa texto o abre en Safari/Chrome");
+        setResponse("El reconocimiento de voz no está disponible aquí; escribe tu comando abajo.");
+        return;
+      }
+      if (!recognition) recognition = initRecognition();
+      if (isListening) {
+        recognition.stop();
+      } else {
+        try {
+          recognition.start();
+        } catch {
+          setStatus("Pulsa el orbe de nuevo");
+        }
+      }
+    });
+
+    document.getElementById("textForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = document.getElementById("textInput");
+      const val = input.value.trim();
+      if (!val) return;
+      input.value = "";
+      handleUserMessage(val);
+    });
+
+    document.querySelectorAll("[data-quick]").forEach(btn => {
+      btn.addEventListener("click", () => handleUserMessage(btn.dataset.quick));
+    });
+
+    document.getElementById("focusBtn").addEventListener("click", () => {
+      state.focus = !state.focus;
+      document.body.classList.toggle("focus-mode", state.focus);
+      document.getElementById("focusBtn").classList.toggle("gold-active", state.focus);
+      saveState();
+      sfx("tap");
+      setStatus(state.focus ? "Modo enfoque activo" : "HUD normal");
+    });
+
+    document.getElementById("muteBtn").addEventListener("click", () => {
+      state.muted = !state.muted;
+      saveState();
+      updateMuteUI();
+      sfx("tap");
+    });
+
+    function updateMuteUI() {
+      const btn = document.getElementById("muteBtn");
+      btn.textContent = state.muted ? "🔇" : "🔊";
+      btn.classList.toggle("active", !state.muted);
+    }
+
+    document.getElementById("drawerBtn").addEventListener("click", () => openDrawer("hoy"));
+    document.getElementById("settingsBtn").addEventListener("click", () => openDrawer("ajustes"));
+    document.getElementById("closeDrawerBtn").addEventListener("click", closeDrawer);
+    overlay.addEventListener("click", closeDrawer);
+
+    document.querySelectorAll(".tab-btn").forEach(b => {
+      b.addEventListener("click", () => switchTab(b.dataset.tab));
+    });
+
+    document.querySelectorAll("[data-energy]").forEach(b => {
+      b.addEventListener("click", () => {
+        state.energy = b.dataset.energy;
+        saveState();
+        updateHeader();
+        sfx("tap");
+      });
+    });
+
+    document.querySelectorAll("[data-tone]").forEach(b => {
+      b.addEventListener("click", () => {
+        state.tone = b.dataset.tone;
+        saveState();
+        updateHeader();
+        sfx("tap");
+      });
+    });
+
+    document.getElementById("closingBtn").addEventListener("click", doClosing);
+
+    document.getElementById("addRoutineBtn").addEventListener("click", () => {
+      const inp = document.getElementById("newRoutineInput");
+      const val = inp.value.trim();
+      if (!val) return;
+      state.routine.push({ id: uid(), text: val, done: false });
+      inp.value = "";
+      saveState();
+      renderRoutine();
+      sfx("success");
+    });
+
+    document.getElementById("resetDayBtn").addEventListener("click", () => {
+      state.routine.forEach(r => r.done = false);
+      saveState();
+      renderRoutine();
+      sfx("tap");
+    });
+
+    document.getElementById("streakPlusBtn").addEventListener("click", () => {
+      state.streak += 1;
+      state.weekHistory.shift();
+      state.weekHistory.push("ok");
+      saveState();
+      renderRoutine();
+      updateHeader();
+      sfx("success");
+    });
+
+    document.querySelectorAll("[data-preset]").forEach(b => {
+      b.addEventListener("click", () => {
+        setTimerSeconds(Number(b.dataset.preset));
+        sfx("tap");
+      });
+    });
+    document.getElementById("timerToggleBtn").addEventListener("click", toggleTimer);
+    document.getElementById("timerResetBtn").addEventListener("click", () => setTimerSeconds(timerBase));
+    document.getElementById("setPlusBtn").addEventListener("click", () => {
+      state.sets += 1;
+      saveState();
+      renderTimer();
+      sfx("success");
+    });
+
+    document.getElementById("nextShortStageBtn").addEventListener("click", () => {
+      const next = state.shortPipeline.find(s => !s.done);
+      if (next) next.done = true;
+      saveState();
+      renderShortModule();
+      sfx("success");
+    });
+
+    document.getElementById("resetShortWeekBtn").addEventListener("click", () => {
+      state.shortPipeline.forEach(s => s.done = false);
+      saveState();
+      renderShortModule();
+      sfx("tap");
+    });
+
+    document.getElementById("addHookBtn").addEventListener("click", () => {
+      const inp = document.getElementById("newHookInput");
+      const val = inp.value.trim();
+      if (!val) return;
+      state.hooks.unshift(val);
+      inp.value = "";
+      saveState();
+      renderShortModule();
+      sfx("success");
+    });
+
+    document.getElementById("addProjectBtn").addEventListener("click", () => {
+      const name = document.getElementById("projNameInput").value.trim();
+      const task = document.getElementById("projTaskInput").value.trim() || "Definir siguiente micro-tarea";
+      if (!name) return;
+      state.projects.unshift({ id: uid(), name, task, status: "Activo" });
+      document.getElementById("projNameInput").value = "";
+      document.getElementById("projTaskInput").value = "";
+      saveState();
+      renderProjects();
+      sfx("success");
+    });
+
+    document.getElementById("addNoteBtn").addEventListener("click", () => {
+      const title = document.getElementById("noteTitleInput").value.trim();
+      const tag = document.getElementById("noteTagInput").value.trim();
+      const body = document.getElementById("noteBodyInput").value.trim();
+      if (!title && !body) return;
+      state.notes.unshift({ id: uid(), title: title || "Nota", tag, body });
+      document.getElementById("noteTitleInput").value = "";
+      document.getElementById("noteTagInput").value = "";
+      document.getElementById("noteBodyInput").value = "";
+      saveState();
+      renderNotes();
+      sfx("success");
+    });
+
+    document.getElementById("noteSearchInput").addEventListener("input", renderNotes);
+
+    document.getElementById("sfxToggleBtn").addEventListener("click", () => {
+      state.sfx = !state.sfx;
+      saveState();
+      updateSfxUI();
+      if (state.sfx) sfx("success");
+    });
+
+    function updateSfxUI() {
+      const btn = document.getElementById("sfxToggleBtn");
+      btn.textContent = state.sfx ? "🔔 SFX: ON" : "🔕 SFX: OFF";
+      btn.classList.toggle("active", state.sfx);
+    }
+
+    document.getElementById("testVoiceBtn").addEventListener("click", () => {
+      refreshVoices();
+      sfx("success");
+      speak("ORIGIN dos operativo. Sistema de voz y taller listos.", true);
+      setStatus("Probando voz...");
+    });
+
+    document.getElementById("saveApiBtn").addEventListener("click", () => {
+      state.apiKey = document.getElementById("apiKeyInput").value.trim();
+      state.model = REQUIRED_MODEL;
+      saveState();
+      sfx("success");
+      setStatus(`Clave guardada · ${REQUIRED_MODEL}`);
+      setResponse(`Clave guardada para ${REQUIRED_MODEL}.`);
+    });
+
+    document.getElementById("testApiBtn").addEventListener("click", async () => {
+      state.apiKey = document.getElementById("apiKeyInput").value.trim();
+      state.model = REQUIRED_MODEL;
+      saveState();
+      closeDrawer();
+      await handleUserMessage("Dame una frase corta estilo taller confirmando que ORIGIN.2 está listo.");
+    });
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      document.getElementById("backupArea").value = JSON.stringify(state, null, 2);
+      setStatus("JSON exportado");
+    });
+
+    document.getElementById("importBtn").addEventListener("click", () => {
+      try {
+        const parsed = JSON.parse(document.getElementById("backupArea").value);
+        state = { ...safeClone(DEFAULT_STATE), ...parsed, model: REQUIRED_MODEL };
+        saveState();
+        initAll();
+        sfx("success");
+        setStatus("Respaldo importado");
+      } catch {
+        setStatus("JSON inválido");
+      }
+    });
+
+    document.getElementById("clearMemoryBtn").addEventListener("click", () => {
+      state.chatMemory = [];
+      saveState();
+      sfx("tap");
+      setStatus("Memoria limpiada");
+    });
+
+    function initAll() {
+      document.body.classList.toggle("focus-mode", !!state.focus);
+      document.getElementById("focusBtn").classList.toggle("gold-active", !!state.focus);
+      updateHeader();
+      updateMuteUI();
+      updateSfxUI();
+      renderRoutine();
+      renderShortModule();
+      renderProjects();
+      renderNotes();
+      renderClosings();
+      renderTimer();
+      document.getElementById("apiKeyInput").value = state.apiKey || "";
+      document.getElementById("modelInput").value = REQUIRED_MODEL;
+      refreshVoices();
+    }
+
+    initAll();
+  </script>
+</body>
+</html>
